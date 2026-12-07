@@ -1,0 +1,4 @@
+exit 0
+--- stdout
+generated blocks are current
+--- stderr

@@ -1,0 +1,8 @@
+exit 1
+--- stdout
+workflow installs extra-tool with apt but needs.yaml does not declare it for ci
+workflow installs liba-dev with apt but needs.yaml does not declare it for ci
+workflow installs zlib-dev with apt but needs.yaml does not declare it for ci
+xvfb-run: used but no ci display need has virtual_ok
+playwright install: run in a workflow but no ci need names it in fetched_by
+--- stderr

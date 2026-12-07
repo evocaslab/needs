@@ -1,0 +1,12 @@
+# Synthetic fixture: invented for the golden test, not a copy of any repository.
+name: release
+on:
+  push:
+    tags: ["v*"]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: >
+          cargo build --release
+          --locked

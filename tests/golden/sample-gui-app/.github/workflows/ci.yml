@@ -1,0 +1,9 @@
+# Synthetic fixture: invented for the golden test, not a copy of any repository.
+name: ci
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: sudo apt install -y libwindow-dev $EXTRA_PACKAGES && echo done
+      - run: xvfb-run -a make test

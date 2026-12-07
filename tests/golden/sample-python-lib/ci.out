@@ -1,0 +1,4 @@
+exit 0
+--- stdout
+n.a.: no active workflow in .github/workflows
+--- stderr

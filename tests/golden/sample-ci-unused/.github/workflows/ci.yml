@@ -1,0 +1,8 @@
+# Synthetic fixture: invented for the golden test, not a copy of any repository.
+name: ci
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: make test

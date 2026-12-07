@@ -1,0 +1,7 @@
+# Scan settings for this repo (read from the scan root by `ommascan scan static`).
+# Excluded paths are named in the scan output as "Not checked", never reported as clean.
+[scan]
+exclude = [
+  # Byte-parity fixtures: synthetic cases, several broken on purpose, so they cannot be edited to pass.
+  "tests/golden",
+]

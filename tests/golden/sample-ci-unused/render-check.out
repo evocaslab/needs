@@ -1,0 +1,5 @@
+exit 1
+--- stdout
+README.md: stale (run scripts/needs.py render)
+scripts/setup/setup-check.sh: stale (run scripts/needs.py render)
+--- stderr

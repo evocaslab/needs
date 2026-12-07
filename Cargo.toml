@@ -1,0 +1,128 @@
+# Cargo workspace of the `needs` CLI (HQ practices/rust-service.md, rust-service-tooling.md).
+# Versions and features live here only; members write `anyhow.workspace = true`.
+# Package names carry the org prefix (`needs` is taken on crates.io); the binary is still `needs`.
+[workspace]
+members = ["crates/*"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+# Equals the pinned toolchain's minor (rust-toolchain.toml): an unpublished workspace has no older consumer.
+rust-version = "1.100"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/evocaslab/needs"
+keywords = ["needs", "yaml", "setup", "ci", "cli"]
+categories = ["command-line-utilities", "development-tools"]
+[workspace.dependencies]
+# `version` is what crates.io resolves; it must equal [workspace.package] version (release-check).
+needs_core = { package = "evocaslab-needs-core", path = "crates/needs-core", version = "0.1.0" }
+# The command line (derive API), the same version HQ pins.
+clap = { version = "4.6.7", features = ["derive"] }
+# Windows paths without the `\\?\` prefix when the root is canonicalized (Python's Path.resolve prints none).
+dunce = "1.0.5"
+regex = "1.13.1"
+# YAML events with the scalar style kept, so needs-core resolves plain scalars by PyYAML's YAML 1.1 rules
+# (`yes`, `on`, `0755`, dates); the serde YAML crates resolve by YAML 1.2 and would break parity with needs.py.
+saphyr-parser = "=0.4.1"
+# `package.json#...` pins.
+serde_json = "1.0.154"
+tempfile = "3.27.0"
+thiserror = "2.0.21"
+# `*.toml` pins (Python's tomllib in needs.py).
+toml = { version = "1.1.8", default-features = false, features = ["std", "parse", "serde"] }
+# `check --network`: one HEAD request per network need (needs.py used urllib).
+ureq = "3.4.2"
+# `shutil.which`: PATH lookup with the executable check (PATHEXT on Windows).
+which = "8.0.5"
+
+[profile.release]
+# An overflow panics instead of wrapping: the cheap stand-in for clippy::arithmetic_side_effects.
+overflow-checks = true
+lto = "thin"
+codegen-units = 1
+strip = "debuginfo"
+
+# Less debug info in dev and test builds: line tables for our crates (backtraces keep file:line), none for
+# dependencies (HQ practices/rust-build-times.md).
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+# Every member has `[lints] workspace = true`. Lints are `warn` here and the gate runs clippy with `-D warnings`,
+# so an edit still builds while the gate stays strict (HQ practices/lint-strictness.md).
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unnameable_types = "warn"
+missing_docs = "warn"
+missing_debug_implementations = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+meta_variable_misuse = "warn"
+redundant_lifetimes = "warn"
+single_use_lifetimes = "warn"
+trivial_casts = "warn"
+trivial_numeric_casts = "warn"
+unit_bindings = "warn"
+unused_lifetimes = "warn"
+unused_macro_rules = "warn"
+
+[workspace.lints.rustdoc]
+broken_intra_doc_links = "warn"
+missing_crate_level_docs = "warn"
+private_doc_tests = "warn"
+private_intra_doc_links = "warn"
+unescaped_backticks = "warn"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+nursery = { level = "warn", priority = -1 }
+cargo = { level = "warn", priority = -1 }
+# restriction: no panics or debug leftovers in production code (tests are exempt in clippy.toml)
+dbg_macro = "warn"
+expect_used = "warn"
+panic = "warn"
+print_stderr = "warn"
+print_stdout = "warn"
+string_slice = "warn"
+todo = "warn"
+unimplemented = "warn"
+unreachable = "warn"
+unwrap_used = "warn"
+# restriction: suppressions stay visible and explained (`#[expect(lint, reason = "...")]` only)
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"
+# restriction: clearer code, cheap to follow
+as_underscore = "warn"
+assertions_on_result_states = "warn"
+clone_on_ref_ptr = "warn"
+create_dir = "warn"
+empty_drop = "warn"
+empty_structs_with_brackets = "warn"
+error_impl_error = "warn"
+exit = "warn"
+format_push_string = "warn"
+get_unwrap = "warn"
+if_then_some_else_none = "warn"
+infinite_loop = "warn"
+let_underscore_must_use = "warn"
+mem_forget = "warn"
+rc_mutex = "warn"
+redundant_test_prefix = "warn"
+renamed_function_params = "warn"
+str_to_string = "warn"
+string_add = "warn"
+try_err = "warn"
+undocumented_unsafe_blocks = "warn"
+unseparated_literal_suffix = "warn"
+unused_result_ok = "warn"
+# group lints off for the whole workspace, one reason each
+missing_errors_doc = "allow" # pedantic: each crate's Error enum documents the failures
+multiple_crate_versions = "allow" # cargo: duplicates are deny.toml's job ([bans]), with reasons there
+future_not_send = "allow" # nursery: handlers are checked for Send where they are routed
+missing_const_for_fn = "allow" # nursery: const on every small fn is churn with no caller that needs it
+option_if_let_else = "allow" # nursery: map_or_else chains read worse than if let / else
+redundant_pub_crate = "allow" # nursery: pub(crate) in private modules says the intent
+significant_drop_tightening = "allow" # nursery: false positives on guards used to the end of the block
+too_long_first_doc_paragraph = "allow" # nursery: the first doc paragraph is a full sentence on purpose

@@ -1,0 +1,6 @@
+# Synthetic fixture: invented for the golden test, not a copy of any repository.
+version: 1
+needs:
+  - {kind: tool, name: make, contexts: [develop, ci], level: required, why: "the tasks", check: command}
+  - {kind: package, contexts: [ci], level: required, why: "not for the linux runner", check: none,
+     brew: [sample-kit], os: [macos]}

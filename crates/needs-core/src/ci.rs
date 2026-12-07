@@ -1,0 +1,146 @@
+//! `ci`: the workflows' `run:` scripts against the needs declared for the `ci` context.
+
+use std::collections::BTreeSet;
+use std::sync::LazyLock;
+
+use regex::Regex;
+
+use crate::model::Need;
+use crate::py;
+use crate::yaml::{self, Value};
+
+const SHELL_STOP: [&str; 8] = ["&&", "||", ";", "|", "&", ">", ">>", "2>&1"];
+
+static APT_INSTALL: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"\bapt(?:-get)?\s+(?:-\S+\s+)*install\b(.*)").unwrap_or_else(|_| never())
+});
+
+#[expect(
+    clippy::panic,
+    reason = "the pattern is a constant; a failure is a bug caught by the unit tests"
+)]
+fn never() -> Regex {
+    panic!("a constant regex failed to compile")
+}
+
+/// Every `run:` script of one workflow file (none when it is not valid YAML).
+#[must_use]
+pub fn workflow_runs(content: &str) -> Vec<String> {
+    let Ok(Value::Map(top)) = yaml::load(content) else {
+        return Vec::new();
+    };
+    let Some(Value::Map(jobs)) = top.get("jobs") else {
+        return Vec::new();
+    };
+    let mut runs = Vec::new();
+    for job in jobs.values() {
+        let Some(steps) = job
+            .as_map()
+            .and_then(|job| job.get("steps"))
+            .and_then(Value::as_seq)
+        else {
+            continue;
+        };
+        for step in steps {
+            if let Some(Value::Str(run)) = step.as_map().and_then(|step| step.get("run")) {
+                runs.push(run.clone());
+            }
+        }
+    }
+    runs
+}
+
+/// The package names installed by apt or apt-get in the scripts (variables and flags are skipped).
+#[must_use]
+pub fn apt_packages(runs: &[String]) -> BTreeSet<String> {
+    let mut found = BTreeSet::new();
+    for script in runs {
+        let joined = script.replace("\\\n", " ");
+        for line in py::splitlines(&joined) {
+            let Some(rest) = APT_INSTALL.captures(line).and_then(|c| c.get(1)) else {
+                continue;
+            };
+            for token in py::split_words(rest.as_str()) {
+                if SHELL_STOP.contains(&token) || token.starts_with('#') {
+                    break;
+                }
+                if !token.starts_with('-') && !token.contains('$') {
+                    found.insert(token.to_owned());
+                }
+            }
+        }
+    }
+    found
+}
+
+/// How the workflows' scripts differ from the `ci` needs.
+#[must_use]
+pub fn ci_problems(runs: &[String], needs: &[Need]) -> Vec<String> {
+    let ci: Vec<&Need> = needs
+        .iter()
+        .filter(|n| {
+            n.contexts.iter().any(|c| c == "ci")
+                && (n.oses.is_empty() || n.oses.iter().any(|o| o == "linux"))
+        })
+        .collect();
+    let declared: BTreeSet<String> = ci
+        .iter()
+        .filter(|n| n.kind == "package")
+        .flat_map(|n| n.apt.iter().cloned())
+        .collect();
+    let used = apt_packages(runs);
+    let script = runs.join("\n");
+    let mut problems: Vec<String> = used
+        .difference(&declared)
+        .map(|p| {
+            format!("workflow installs {p} with apt but needs.yaml does not declare it for ci")
+        })
+        .collect();
+    problems.extend(
+        declared
+            .difference(&used)
+            .map(|p| format!("needs.yaml declares apt {p} for ci but no workflow installs it")),
+    );
+    let wants_xvfb = ci
+        .iter()
+        .any(|n| n.kind == "hardware" && n.name == "display" && n.virtual_ok);
+    if wants_xvfb != script.contains("xvfb-run") {
+        problems.push(
+            if wants_xvfb {
+                "xvfb-run: declared (display with virtual_ok) but no workflow uses it"
+            } else {
+                "xvfb-run: used but no ci display need has virtual_ok"
+            }
+            .to_owned(),
+        );
+    }
+    let wants_browser = ci
+        .iter()
+        .any(|n| n.fetched_by.contains("playwright install"));
+    if wants_browser != script.contains("playwright install") {
+        problems.push(
+            if wants_browser {
+                "playwright install: declared (fetched_by) but no workflow runs it"
+            } else {
+                "playwright install: run in a workflow but no ci need names it in fetched_by"
+            }
+            .to_owned(),
+        );
+    }
+    problems
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn apt_package_parsing() {
+        let runs = [
+            "sudo apt-get install -y libfoo-dev libbar-dev && echo done".to_owned(),
+            "apt install --no-install-recommends $PKGS x1".to_owned(),
+        ];
+        let found: Vec<String> = apt_packages(&runs).into_iter().collect();
+        assert_eq!(found, ["libbar-dev", "libfoo-dev", "x1"]);
+    }
+}

@@ -1,0 +1,9 @@
+# needs' path from commit to a published release as an Atlas model (HQ practices/dev-flow.md). Hand-written until a
+# generator exists. An element tagged `absent` is a tier the repo does not have.
+format: atlas/0
+workspace: dev-flow
+title: "needs dev flow: tiers and release gate"
+sources:
+  - { repo: evocaslab/needs, path: ., model: docs/architecture/dev-flow/ }
+imports: []
+exports: []

@@ -1,0 +1,4 @@
+exit 2
+--- stdout
+--- stderr
+needs.yaml: must be a mapping with `version` and `needs`

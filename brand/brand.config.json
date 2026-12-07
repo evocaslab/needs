@@ -1,0 +1,10 @@
+{
+  "$comment": "The one place for the tool's name and brand strings. To rename: change `product` here, then the <text> in logo-full.svg and the name lines in brand.yaml.",
+  "product": {
+    "id": "needs",
+    "name": { "en": "needs" },
+    "wordmark": { "en": "needs" },
+    "descriptor": { "en": "repo needs checker" },
+    "tagline": { "en": "What a repo needs, written down and checked." }
+  }
+}

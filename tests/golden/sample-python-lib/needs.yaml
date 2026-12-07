@@ -1,0 +1,14 @@
+# Synthetic fixture: invented for the golden test, not a copy of any repository.
+version: 1
+needs:
+  # tools of the edit loop
+  - {kind: tool, name: uv, contexts: [develop, test], level: required, why: "runs the tools", check: command,
+     pinned_by: "pyproject.toml#tool.uv.required-version"}
+  - {kind: tool, name: python, contexts: [develop, test], level: required, why: "the interpreter",
+     check: command, pinned_by: .python-version, fix: ~}
+  - {kind: tool, name: node, contexts: [develop], level: optional, why: "a Markdown linter", check: command,
+     min: "22", fallback: "the Markdown check is skipped"}  # trailing comment
+  - {kind: env, contexts: [test], level: optional, why: "a live test", check: env, names: [SAMPLE_LIVE_URL], secret: no,
+     fallback: "the live test is skipped"}
+  - {kind: network, contexts: [develop], level: required, why: "package index", check: none,
+     hosts: [index.example.org], login: 0}

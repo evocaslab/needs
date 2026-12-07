@@ -1,0 +1,31 @@
+exit 2
+--- stdout
+--- stderr
+needs[0] (a): `kind` must be one of tool, package, hardware, service, network, env, data
+needs[1] (b): unknown key `alpha` for kind tool
+needs[1] (b): unknown key `colour` for kind tool
+needs[2] (c): `contexts` must be a non-empty list from run, develop, test, ci, release
+needs[2] (c): `level` must be required or optional
+needs[2] (c): `why` is required (one line)
+needs[2] (c): `os` must be a list from linux, macos, windows
+needs[2] (c): `check` for kind tool must be one of command, none
+needs[3] (d): `contexts` must be a non-empty list from run, develop, test, ci, release
+needs[3] (d): an optional need needs a `fallback` (what happens without it)
+needs[3] (d): `why` must be one line of at most 110 characters
+needs[4] (tool): `contexts` must be a non-empty list from run, develop, test, ci, release
+needs[4] (tool): `os` must be a list from linux, macos, windows
+needs[4] (tool): `name` is required for kind tool
+needs[5] (e): `override` must be a mapping with `above_set` and `reason`
+needs[5] (e): `override` needs the tool's `version` (the pin above the set)
+needs[6] (f): `min` is forbidden when `pinned_by` names the version
+needs[6] (f): `pinned_by` 'absent.toml#a.b' is missing or yields no version
+needs[7] (package): a package need lists packages under `apt`, `brew` or `dnf`
+needs[8] (1): `apt` must be a list of strings
+needs[8] (1): `brew` must be a list of strings
+needs[9] (printer): hardware `name` must be one of display, gpu, memory, disk
+needs[10] (gpu): `check: display` needs `name: display`
+needs[11] (g): `check: service` needs `provided_by`
+needs[12] (network): `hosts` must be a list of host names
+needs[13] (lower_case): `names` must be a list of UPPER_CASE variable names (never a value)
+needs[14] (h): `check: file` needs `path`
+needs[15] (data): `name` is required for kind data

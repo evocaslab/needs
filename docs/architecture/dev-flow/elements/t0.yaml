@@ -1,0 +1,6 @@
+id: t0
+kind: component
+name: "T0 commit"
+tags: [tier]
+lane: Commit
+description: "prek pre-commit hooks: uv-lock, file checks, shellcheck, markdownlint, format-justfile, gitleaks, ruff, needs.yaml, backlog, cargo fmt and clippy. Blocks the commit."

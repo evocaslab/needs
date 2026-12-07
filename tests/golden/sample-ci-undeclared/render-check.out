@@ -1,0 +1,4 @@
+exit 1
+--- stdout
+README.md: no-block (run scripts/needs.py render)
+--- stderr

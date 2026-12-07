@@ -1,0 +1,4 @@
+{
+  "description": "Synthetic fixture: invented for the golden test, not a copy of any repository.",
+  "engines": {"node": ">=22"}
+}

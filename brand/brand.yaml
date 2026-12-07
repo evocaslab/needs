@@ -1,0 +1,86 @@
+# Brand source of truth for the needs CLI. Masters hold light colours only; `brandforge build` writes the dark, mono,
+# favicon and PNG files into generated/. The name lives in brand.config.json.
+schema: 1
+
+languages:
+  - {code: en, label: Eng, name: English}
+default_language: en
+
+name:
+  en: needs
+tagline:
+  en: What a repo needs, written down and checked.
+mission:
+  en: A repo states what it needs in one file, and one command checks a machine against it.
+vision:
+  en: Nobody guesses which tools, services or variables a repo needs before it runs.
+
+# One saturated primary (teal green) with a contrast-tested pair in light and dark; neutrals shared with the
+# sibling tools so they look related.
+roles:
+  paper:          {light: "#F6F7FB", dark: "#111219", meaning: {en: Page background}}
+  surface:        {light: "#FFFFFF", dark: "#1A1C26", meaning: {en: "Cards, inputs"}}
+  surface-sunken: {light: "#E4E7F2", dark: "#262938", meaning: {en: Sunken surface}}
+  ink:            {light: "#14151F", dark: "#ECEEF8", meaning: {en: Body text}}
+  muted:          {light: "#545868", dark: "#A9AEC4", meaning: {en: Secondary text}}
+  border-strong:  {light: "#7B7F92", dark: "#878CA3", meaning: {en: Input and control borders}}
+  primary:        {light: "#0B6B58", dark: "#4FD1B0", meaning: {en: "The one accent: the mark's tile, buttons"}}
+  on-primary:     {light: "#FEFEFE", dark: "#04201A", meaning: {en: Text and the check mark on the accent}}
+  primary-text:   {light: "#08574A", dark: "#7FE3C9", meaning: {en: Links and accent labels}}
+  focus:          {light: "#14151E", dark: "#EDEFF8", meaning: {en: Keyboard focus ring}}
+
+pairs:
+  - {fg: ink, bg: paper, kind: text, level: aaa, use: Body text on the page}
+  - {fg: ink, bg: surface, kind: text, level: aa, use: Body text on a card}
+  - {fg: ink, bg: surface-sunken, kind: text, level: aa, use: Body text on a sunken area}
+  - {fg: muted, bg: paper, kind: text, level: aa, use: Secondary text on the page}
+  - {fg: muted, bg: surface, kind: text, level: aa, use: Secondary text on a card}
+  - {fg: primary-text, bg: paper, kind: text, level: aa, use: Link on the page}
+  - {fg: primary-text, bg: surface, kind: text, level: aa, use: Link on a card}
+  - {fg: on-primary, bg: primary, kind: text, level: aa, use: Button label on the accent}
+  - {fg: border-strong, bg: paper, kind: ui, level: aa, use: Input border on the page}
+  - {fg: border-strong, bg: surface, kind: ui, level: aa, use: Input border on a card}
+  - {fg: focus, bg: paper, kind: ui, level: aa, use: Focus ring on the page}
+  - {fg: focus, bg: surface, kind: ui, level: aa, use: Focus ring on a card}
+  - {fg: primary, bg: paper, kind: ui, level: aa, use: Accent fill on the page}
+
+cvd:
+  groups: [[primary, ink]]
+  min_delta_e: 10
+
+fonts:
+  display:
+    family: Inter
+    fallback: [system-ui, Segoe UI, Roboto, Noto Sans, DejaVu Sans, sans-serif]
+    license: OFL-1.1
+    license_file: fonts/OFL-Inter.txt
+    files:
+      - {path: fonts/Inter-latin-700.woff2, weight: 700, style: normal, unicode_range: "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD"}
+    note: Headings and the wordmark.
+  body:
+    family: Inter
+    fallback: [system-ui, Segoe UI, Roboto, Noto Sans, DejaVu Sans, sans-serif]
+    license: OFL-1.1
+    license_file: fonts/OFL-Inter.txt
+    files:
+      - {path: fonts/Inter-latin-400.woff2, weight: 400, style: normal, unicode_range: "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD"}
+    note: Running text.
+
+assets:
+  - {id: mark, form: mark, path: logo-mark.svg, mono: false, label: {en: Mark}}
+  - {id: small-mark, form: small-mark, path: favicon.svg, mono: false, label: {en: Small mark (16 to 32 px)}}
+  - {id: mono-mark, form: mono, path: logo-mark-mono.svg, label: {en: One colour}}
+  - {id: lockup, form: lockup, path: logo-full.svg, mono: false, label: {en: Lockup}}
+
+budgets:
+  svg_bytes: 4096
+
+icons:
+  background_role: paper
+
+legal:
+  owner: EvoCASLab
+  artwork_license: LicenseRef-All-Rights-Reserved
+  license_file: legal/all-rights-reserved.txt
+  trademark:
+    en: "needs and the needs mark are trademarks of EvoCASLab. The code is MIT or Apache-2.0; the name and the mark are not part of those licences. Do not use them in a way that suggests endorsement. A fork must use another name and mark."

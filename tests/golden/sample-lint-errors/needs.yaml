@@ -1,0 +1,20 @@
+# Synthetic fixture: invented for the golden test, not a copy of any repository.
+version: 1
+needs:
+  - {kind: gadget, name: a}
+  - {kind: tool, name: b, contexts: [develop], level: required, why: x, check: command, colour: red, alpha: one}
+  - {kind: tool, name: c, contexts: [], level: sometimes, why: " ", check: shell, os: [plan9]}
+  - {kind: tool, name: d, contexts: [develop, deploy], level: optional, why: "long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long ", check: command}
+  - {kind: tool, contexts: develop, level: required, why: x, check: command, os: linux}
+  - {kind: tool, name: e, contexts: [develop], level: required, why: x, check: command, override: yes}
+  - {kind: tool, name: f, contexts: [develop], level: required, why: x, check: command, min: "1",
+     pinned_by: "absent.toml#a.b"}
+  - {kind: package, contexts: [ci], level: required, why: x, check: none}
+  - {kind: package, contexts: [ci], level: required, why: x, check: none, apt: [1], brew: one}
+  - {kind: hardware, name: printer, contexts: [run], level: required, why: x, check: none}
+  - {kind: hardware, name: gpu, contexts: [run], level: required, why: x, check: display}
+  - {kind: service, name: g, contexts: [run], level: required, why: x, check: service}
+  - {kind: network, contexts: [run], level: required, why: x, check: url, hosts: []}
+  - {kind: env, contexts: [run], level: required, why: x, check: env, names: [lower_case]}
+  - {kind: data, name: h, contexts: [run], level: required, why: x, check: file}
+  - {kind: data, contexts: [run], level: required, why: 2026-11-01, check: none}

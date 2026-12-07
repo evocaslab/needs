@@ -1,0 +1,32 @@
+[package]
+name = "evocaslab-needs"
+description = "needs: check this machine against a repo's needs.yaml, lint it, render its README table, compare CI"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+readme = "../../README.md"
+
+[lib]
+name = "needs"
+
+[[bin]]
+name = "needs"
+path = "src/main.rs"
+
+[dependencies]
+needs_core.workspace = true
+clap.workspace = true
+dunce.workspace = true
+regex.workspace = true
+ureq.workspace = true
+which.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

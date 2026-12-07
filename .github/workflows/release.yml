@@ -1,0 +1,243 @@
+# Release: a pushed `v*` tag builds the wheels and sdist, publishes both crates to crates.io and the package to PyPI,
+# and creates the GitHub release with the artifacts, SHA256SUMS and build-provenance attestations.
+# Nothing here stores a token: crates.io and PyPI use trusted publishing (OIDC). The one exception is the very first
+# crates.io release, which needs a token because a trusted publisher can only be added to an existing crate
+# (secret CARGO_REGISTRY_TOKEN, to be deleted afterwards). One-time setup and the tag command: docs/RELEASING.md.
+# Re-running the workflow is safe: published versions are skipped, the GitHub release is updated in place.
+# Every job runs on a GitHub-hosted runner. Actions are pinned by commit SHA (the tag in the comment); each job gets only the permissions it uses.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+# Never cancel a release half-way; a second tag waits.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  verify:
+    # The gate for the tag: tag = every package version, the tagged commit is on main, fmt, clippy, tests, deny.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Tag equals every package version
+        run: scripts/release/versions.sh "$GITHUB_REF_NAME"
+      - name: The tagged commit is on main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - run: rustup toolchain install
+      # No build cache here: a cache a release job could write is a poisoning path into the published artifacts.
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: cargo-deny
+      - run: cargo deny check
+      - name: Dry run of the first crate
+        run: cargo publish --dry-run --locked -p evocaslab-needs-core
+
+  wheels:
+    name: wheel (${{ matrix.name }})
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86_64
+            os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            manylinux: auto
+          - name: linux-aarch64
+            os: ubuntu-latest
+            target: aarch64-unknown-linux-gnu
+            manylinux: auto
+          - name: musllinux-x86_64
+            os: ubuntu-latest
+            target: x86_64-unknown-linux-musl
+            manylinux: musllinux_1_2
+          - name: musllinux-aarch64
+            os: ubuntu-latest
+            target: aarch64-unknown-linux-musl
+            manylinux: musllinux_1_2
+          - name: macos-x86_64
+            os: macos-latest
+            target: x86_64-apple-darwin
+            manylinux: ""
+          - name: macos-aarch64
+            os: macos-latest
+            target: aarch64-apple-darwin
+            manylinux: ""
+          - name: windows-x86_64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            manylinux: ""
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          command: build
+          target: ${{ matrix.target }}
+          manylinux: ${{ matrix.manylinux }}
+          args: --release --locked --out dist --manifest-path crates/needs/Cargo.toml
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wheels-${{ matrix.name }}
+          path: dist
+          if-no-files-found: error
+
+  sdist:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          command: sdist
+          args: --out dist --manifest-path crates/needs/Cargo.toml
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sdist
+          path: dist
+          if-no-files-found: error
+
+  attest:
+    # SHA256SUMS over every artifact, and a build-provenance attestation for each (verify with `gh attestation verify`).
+    needs: [wheels, sdist]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # sign the attestation with the workflow's OIDC identity
+      attestations: write # store it
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: "{wheels-*,sdist}"
+          merge-multiple: true
+          path: dist
+      - name: SHA256SUMS
+        working-directory: dist
+        run: sha256sum -- * | tee ../SHA256SUMS
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/*
+            SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: checksums
+          path: SHA256SUMS
+          if-no-files-found: error
+
+  publish-crates:
+    # needs-core first, then needs. A version already on crates.io is skipped, so a re-run after a later failure works.
+    needs: [verify, attest]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: crates-io
+    permissions:
+      contents: read
+      id-token: write # OIDC token for crates.io trusted publishing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - name: Which crates are not on crates.io yet
+        id: todo
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          for crate in evocaslab-needs-core evocaslab-needs; do
+            if curl -fsS -o /dev/null -A "${GITHUB_REPOSITORY} release workflow" \
+              "https://crates.io/api/v1/crates/${crate}/${version}"; then
+              echo "${crate} ${version} is already on crates.io: skipped"
+              echo "${crate}=skip" >> "$GITHUB_OUTPUT"
+            else
+              echo "${crate}=publish" >> "$GITHUB_OUTPUT"
+            fi
+          done
+      - name: Token, only for the first release (trusted publishing needs an existing crate)
+        id: token
+        env:
+          FIRST_RELEASE_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          if [ -n "$FIRST_RELEASE_TOKEN" ]; then
+            echo "use_secret=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "use_secret=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+        if: steps.token.outputs.use_secret == 'false'
+        id: auth
+      - name: Publish evocaslab-needs-core
+        if: steps.todo.outputs.evocaslab-needs-core == 'publish'
+        run: cargo publish --locked -p evocaslab-needs-core
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token || secrets.CARGO_REGISTRY_TOKEN }}
+      - name: Publish evocaslab-needs (cargo waits until needs-core is in the index)
+        if: steps.todo.outputs.evocaslab-needs == 'publish'
+        run: cargo publish --locked -p evocaslab-needs
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token || secrets.CARGO_REGISTRY_TOKEN }}
+
+  publish-pypi:
+    needs: [attest, publish-crates]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write # OIDC token for PyPI trusted publishing
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: "{wheels-*,sdist}"
+          merge-multiple: true
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: dist
+          # A re-run after a later failure finds the files already there.
+          skip-existing: true
+
+  github-release:
+    needs: [attest, publish-crates, publish-pypi]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # create the release and upload its files
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: "{wheels-*,sdist,checksums}"
+          merge-multiple: true
+          path: dist
+      - name: Create the release, or update the files of an existing one
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "$TAG" --generate-notes
+          fi

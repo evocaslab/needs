@@ -1,0 +1,10 @@
+# Synthetic fixture: invented for the golden test, not a copy of any repository.
+name: check
+on: [push, pull_request]
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test

@@ -1,0 +1,12 @@
+# Synthetic fixture: invented for the golden test, not a copy of any repository.
+name: pages
+on: workflow_dispatch
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          pnpm build
+          echo "deploy to pages.example.org"
+  reuse:
+    uses: ./.github/workflows/check.yml

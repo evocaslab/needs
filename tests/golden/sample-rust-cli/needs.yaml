@@ -1,0 +1,39 @@
+# Synthetic fixture: invented for the golden test, not a copy of any repository.
+version: 1
+needs:
+  - kind: tool
+    name: git
+    contexts: [develop, ci, release]
+    level: required
+    why: version control
+    check: command
+    fix: sudo apt install git
+  - kind: tool
+    name: cargo
+    contexts: [develop, test, ci, release]
+    level: required
+    why: builds the sample binary
+    check: command
+    pinned_by: rust-toolchain.toml
+    fix: install rustup
+  - kind: package
+    contexts: [develop, ci]
+    level: required
+    why: TLS headers for the build
+    check: package
+    os: [linux]
+    apt: [libssl-dev, pkg-config, libsample-dev]
+  - kind: network
+    contexts: [develop, ci]
+    level: required
+    why: dependency downloads
+    check: url
+    hosts: [registry.example.com, downloads.example.org]
+  - kind: env
+    contexts: [release]
+    level: required
+    why: publishing the release
+    check: env
+    names: [SAMPLE_TOKEN]
+    secret: true
+    example: not-a-real-value

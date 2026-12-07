@@ -1,0 +1,6 @@
+id: t1
+kind: component
+name: "T1 push"
+tags: [tier]
+lane: Push
+description: "prek pre-push hooks: basedpyright, cargo doc, nextest and doc tests, cargo deny, each when its files changed. Blocks the push. just q-gate-bg runs the full gate in the background."

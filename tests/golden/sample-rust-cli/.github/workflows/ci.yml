@@ -1,0 +1,13 @@
+# Synthetic fixture: invented for the golden test, not a copy of any repository.
+name: ci
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ./.github/actions/sample
+      - run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends \
+            libssl-dev pkg-config \
+            libsample-dev && echo installed
+          cargo test --locked

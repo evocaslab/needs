@@ -1,0 +1,4 @@
+exit 2
+--- stdout
+--- stderr
+needs.yaml: every entry of `needs` must be a mapping

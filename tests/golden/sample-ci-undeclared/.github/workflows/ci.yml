@@ -1,0 +1,11 @@
+# Synthetic fixture: invented for the golden test, not a copy of any repository.
+name: ci
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: sudo apt-get -q -y install zlib-dev liba-dev # a comment
+      - run: apt install --yes extra-tool | tee log
+      - run: xvfb-run make test
+      - run: npx playwright install

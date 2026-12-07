@@ -1,0 +1,34 @@
+# Synthetic fixture: invented for the golden test, not a copy of any repository.
+version: 1
+toolset: 2026.11.1
+needs:
+  - &window
+    kind: tool
+    name: sample-linter
+    contexts: [develop]
+    level: required
+    why: "checks the window files | and menus"
+    check: command
+    version: 2.1.0
+    override: {above_set: 2.1.0, reason: "security fix"}
+    fix: 'cargo install "sample-linter" --root $HOME/.local'
+  - <<: *window
+    name: sample-packer
+    contexts: [develop, release]
+    why: builds the installer
+    os: [linux, macos]
+    fix: ""
+  - {kind: tool, name: sample-signer, contexts: [develop], level: required, why: "signs on Windows",
+     check: command, os: [windows]}
+  - {kind: tool, name: sample-profiler, contexts: [develop], level: optional, why: "profiling",
+     check: command, fallback: "no profiles"}
+  - {kind: tool, name: sample-manual, contexts: [develop], level: required, why: "checked by hand", check: none}
+  - {kind: package, contexts: [ci], level: required, why: "window libraries", check: package, os: [linux],
+     apt: [libwindow-dev], brew: [window], dnf: [window-devel]}
+  - {kind: package, contexts: [develop], level: required, why: "macOS only package", check: none,
+     brew: [sample-kit], os: [macos]}
+  - {kind: hardware, name: display, contexts: [test, ci], level: required, why: "the window tests",
+     check: display, virtual_ok: yes}
+  - {kind: hardware, name: gpu, contexts: [run], level: required, why: "drawing", check: gpu, api: vulkan,
+     software_ok: true}
+  - {kind: hardware, name: memory, contexts: [run], level: required, why: "large canvases", check: none}

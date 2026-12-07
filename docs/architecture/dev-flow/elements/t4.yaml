@@ -1,0 +1,6 @@
+id: t4
+kind: component
+name: "T4 nightly (absent)"
+tags: [tier, absent]
+lane: Nightly
+description: "No scheduled workflow. Weekly Dependabot bumps; the weekly cargo-deny chore (docs/CHORES.md) is run by hand."

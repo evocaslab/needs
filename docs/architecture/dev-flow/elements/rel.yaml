@@ -1,0 +1,6 @@
+id: rel
+kind: component
+name: "Release"
+tags: [tier, final]
+lane: Release
+description: "By hand (docs/RELEASING.md): just release-check, release-versions, release-dry-run, then an annotated vX.Y.Z tag by git. release.yml verifies, builds wheels and sdist, attests, publishes to crates.io and PyPI, creates the GitHub release. No tag yet. No tagging recipe."

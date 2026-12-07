@@ -1,0 +1,6 @@
+id: t2
+kind: component
+name: "T2 landing gate"
+tags: [tier]
+lane: Land
+description: "just q-check (fixers, ruff, type hatches, architecture page, cargo fmt, clippy, doc, nextest, deny, basedpyright, pytest) and just q-integrity, then a manual merge into main."

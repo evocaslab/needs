@@ -1,0 +1,6 @@
+exit 2
+--- stdout
+--- stderr
+needs.yaml: `version` must be 1
+needs.yaml: `toolset` must be a calendar version YYYY.M.N (for example 2026.11.1)
+needs.yaml: `needs` must be a list

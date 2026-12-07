@@ -1,0 +1,10 @@
+# Synthetic fixture: invented for the golden test, not a copy of any repository.
+version: 1
+needs:
+  - {kind: tool, name: make, contexts: [develop, ci], level: required, why: "the tasks", check: command}
+  - {kind: package, contexts: [ci], level: required, why: "never installed", check: none,
+     apt: [libzeta-dev, libalpha-dev]}
+  - {kind: hardware, name: display, contexts: [ci], level: required, why: "window tests", check: display,
+     virtual_ok: true}
+  - {kind: data, name: browser, contexts: [ci], level: required, why: "browser tests", check: none,
+     fetched_by: "npx playwright install"}

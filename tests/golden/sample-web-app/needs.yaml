@@ -1,0 +1,21 @@
+# Synthetic fixture: invented for the golden test, not a copy of any repository.
+version: 1
+needs:
+  - {kind: tool, name: node, part: web, contexts: [develop, ci], level: required, why: "builds the pages",
+     check: command, pinned_by: "web/app/package.json#engines.node"}
+  - {kind: tool, name: pnpm, part: web, contexts: [develop, ci], level: required, why: "installs packages",
+     check: command, pinned_by: "web/app/package.json#packageManager"}
+  - {kind: tool, name: npm, contexts: [develop], level: required, why: "root scripts", check: command,
+     pinned_by: "package.json#engines.node"}
+  - {kind: tool, name: docker, part: api, contexts: [develop, test], level: required, why: "test services",
+     check: command, version: "27.0"}
+  - {kind: service, name: postgres, part: api, contexts: [test], level: required, why: "the store",
+     check: docker, provided_by: throwaway-container, version: "17"}
+  - {kind: service, name: cache, part: api, contexts: [run], level: optional, why: "faster pages",
+     check: service, provided_by: compose, fallback: "pages are computed on every request"}
+  - {kind: service, name: search, part: api, contexts: [run], level: required, why: "search",
+     check: service, provided_by: "env:SAMPLE_SEARCH_URL"}
+  - {kind: data, name: chromium, part: web, contexts: [test, ci], level: required, why: "browser tests",
+     check: none, fetched_by: "pnpm exec playwright install chromium"}
+  - {kind: data, name: sample-dataset, contexts: [run], level: required, why: "demo rows", check: file,
+     path: data/sample.csv, url: "https://data.example.org/sample.csv"}

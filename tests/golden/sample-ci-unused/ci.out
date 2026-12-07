@@ -1,0 +1,7 @@
+exit 1
+--- stdout
+needs.yaml declares apt libalpha-dev for ci but no workflow installs it
+needs.yaml declares apt libzeta-dev for ci but no workflow installs it
+xvfb-run: declared (display with virtual_ok) but no workflow uses it
+playwright install: declared (fetched_by) but no workflow runs it
+--- stderr
