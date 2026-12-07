@@ -1,6 +1,6 @@
 id: t3
 kind: component
 name: "T3 CI on main"
-tags: [tier]
+tags: [tier, final]
 lane: Main
 description: "GitHub Actions ci.yml on main and pull requests: cargo fmt, clippy and test on Linux, macOS and Windows, cargo deny. It does not run just q-check."
