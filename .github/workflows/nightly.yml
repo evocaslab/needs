@@ -1,0 +1,45 @@
+# T4, once a day on `main`: the full gate (`just q-check`, which also re-reads the current advisory database through
+# cargo-deny) and the whole-history secret scan. A red run blocks the next release tag, never a landing.
+# GitHub-hosted runner only (public repo); actions are pinned by commit SHA; the token can only read.
+name: nightly
+
+on:
+  schedule:
+    - cron: "47 2 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # uv picks its version from pyproject.toml (required-version).
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false
+      # Installs the compiler, rustfmt and clippy that rust-toolchain.toml pins.
+      - run: rustup toolchain install
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: cargo-deny,cargo-nextest
+      - run: uv sync --all-packages --locked
+      # `uv run` puts the dev group's just and prek on PATH. Node (markdownlint) ships with the runner image.
+      - run: uv run just q-check
+      - run: uv run just q-secrets
+      # The gate's fixers rewrite files; a change here means main is not what the gate would commit.
+      - run: git diff --exit-code

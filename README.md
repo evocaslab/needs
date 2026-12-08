@@ -78,7 +78,8 @@ Tests: `crates/needs/tests/ported.rs` holds every case of HQ's `test_needs.py`; 
 compares the binary with needs.py's output stored in `tests/golden/`. Those cases are synthetic (`sample-*`, never
 copies of real repos); the module docs of `golden.rs` list what each covers, and its `provenance` test fails on any
 other folder or on a file without the "Synthetic fixture" line. CI (`.github/workflows/ci.yml`) runs fmt, clippy and
-the tests on Linux, macOS and Windows, and cargo-deny.
+the tests on Linux, macOS and Windows, and cargo-deny. A daily `nightly` workflow runs the full gate (`just q-check`)
+and `just q-secrets` on `main`.
 
 Known differences from needs.py: the text after `invalid YAML:` comes from another parser; a file that
 is not UTF-8 is reported instead of a traceback; `--version` prints `needs 0.1.0`; usage errors are clap's; version
@@ -92,7 +93,7 @@ Generated from `needs.yaml` (`scripts/needs.py render`).
 | Need | Contexts | Level | Why |
 | --- | --- | --- | --- |
 | `git` (tool) | develop, release | required | version control and worktrees |
-| `uv` (tool) | develop, test | required | runs the Python tools, helper scripts and the hooks |
+| `uv` (tool) | develop, test, ci | required | runs the Python tools, helper scripts and the hooks |
 | `python` (tool) | develop, test | required | the interpreter uv installs for the packages and scripts |
 | `just` (tool) | develop, test, release | required | every command is a recipe |
 | `prek` (tool) | develop | required | runs the gate hooks (.pre-commit-config.yaml) |
@@ -101,8 +102,8 @@ Generated from `needs.yaml` (`scripts/needs.py render`).
 | `tmux` (tool) | develop | optional | hosts the Claude Code sessions (just cc-1) |
 | `claude` (tool) | develop | optional | Claude Code is the agent that works in this repo |
 | `cargo` (tool) | develop, test, ci, release | required | builds and checks the Rust workspace |
-| `cargo-nextest` (tool) | develop, test | required | runs the Rust tests (just q-test) |
-| `cargo-deny` (tool) | develop, release | required | advisories, licenses, bans and sources of the Rust dependencies (just q-deny) |
+| `cargo-nextest` (tool) | develop, test, ci | required | runs the Rust tests (just q-test) |
+| `cargo-deny` (tool) | develop, ci, release | required | advisories, licenses, bans and sources of the Rust dependencies (just q-deny) |
 | `pypi.org,files.pythonhosted.org,github.com,index.crates.io,static.crates.io` (network) | develop, test, release | required | uv sync, cargo fetch, the hook repos and the cargo-deny advisory database are fetched on first use |
 <!-- needs:end -->
 

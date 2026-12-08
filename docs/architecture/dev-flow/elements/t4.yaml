@@ -1,6 +1,6 @@
 id: t4
 kind: component
-name: "T4 nightly (absent)"
-tags: [tier, absent]
+name: "T4 nightly"
+tags: [tier]
 lane: Nightly
-description: "No scheduled workflow. Weekly Dependabot bumps; the weekly cargo-deny chore (docs/CHORES.md) is run by hand."
+description: ".github/workflows/nightly.yml, daily on main (GitHub-hosted): just q-check (with cargo-deny against current advisories) and just q-secrets. Weekly Dependabot bumps."
