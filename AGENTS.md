@@ -191,7 +191,7 @@ from the text above, this section wins.
   above); do not raise it to hide a slow test.
 - Releases: `just release-check` compares the tag with `[workspace.package] version` in `Cargo.toml`;
   `just release-versions` checks every version copy (the `needs_core` pin, `Cargo.lock`, the wheel metadata) and
-  `just release-dry-run` builds the wheel and sdist and dry-runs the core crate. A `v*` tag on `main` runs
+  `just release-dry-run` builds the wheel and sdist and dry-runs both crates. A `v*` tag on `main` runs
   `.github/workflows/release.yml` (crates.io, PyPI, GitHub release); the steps are in `docs/RELEASING.md`. The wheel
   package is `crates/needs/pyproject.toml` (maturin, `bindings = "bin"`, version from Cargo.toml). An agent never
   pushes a release tag: publishing is the maintainer's step.
