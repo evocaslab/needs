@@ -163,7 +163,14 @@ fn provenance_problems(golden: &Path, cases: &[&str]) -> Vec<String> {
             .take(3)
             .any(|line| line.contains(MARKER));
         if !marked {
-            let relative = path.strip_prefix(golden).unwrap().display();
+            // `/` on every OS: Windows would join the parts with `\`.
+            let relative = path
+                .strip_prefix(golden)
+                .unwrap()
+                .iter()
+                .map(|part| part.to_string_lossy())
+                .collect::<Vec<_>>()
+                .join("/");
             problems.push(format!("{relative}: no \"{MARKER}\" line at the top"));
         }
     }
