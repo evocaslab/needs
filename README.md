@@ -15,8 +15,8 @@ Package `evocaslab-needs` (the binary is `needs`), library `evocaslab-needs-core
 
 ## Install
 
-Available once v0.1.0 is released (a `v*` tag publishes both registries: [docs/RELEASING.md](docs/RELEASING.md)); until
-then build it from source (`just dev-build`).
+Published from 0.1.1 on to crates.io and PyPI (a `v*` tag releases: [docs/RELEASING.md](docs/RELEASING.md)); to build
+from source use `just dev-build`.
 
 ```bash
 cargo install --locked evocaslab-needs   # from crates.io
@@ -52,7 +52,7 @@ Every command takes `--root` (default: the current folder).
 
 A coding agent can read what a repo needs and check the machine with `needs check --context develop --json`; the
 exit codes are in the table above; `needs agent-help` prints them with the JSON shape on one page. The skill
-[`skills/needs/SKILL.md`](skills/needs/SKILL.md) tells an agent how to use the commands (it needs `needs` 0.1.0 or
+[`skills/needs/SKILL.md`](skills/needs/SKILL.md) tells an agent how to use the commands (it needs `needs` 0.1.1 or
 newer on `PATH`):
 
 ```bash
@@ -82,7 +82,7 @@ the tests on Linux, macOS and Windows, and cargo-deny. A daily `nightly` workflo
 and `just q-secrets` on `main`.
 
 Known differences from needs.py: the text after `invalid YAML:` comes from another parser; a file that
-is not UTF-8 is reported instead of a traceback; `--version` prints `needs 0.1.0`; usage errors are clap's; version
+is not UTF-8 is reported instead of a traceback; `--version` prints `needs <version>`; usage errors are clap's; version
 digits are ASCII only; `*.toml` pins are read as TOML 1.1; commands that `check` runs get an empty stdin.
 
 ## Needs

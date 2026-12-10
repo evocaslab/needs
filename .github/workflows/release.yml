@@ -90,6 +90,10 @@ jobs:
         with:
           persist-credentials: false
       - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        env:
+          # The manylinux2014 cross compiler does not define __ARM_ARCH, which `ring` (TLS) needs for its assembly.
+          # Only the linux-aarch64 build reads this variable; the action passes it into its container.
+          CFLAGS_aarch64_unknown_linux_gnu: -D__ARM_ARCH=8
         with:
           command: build
           target: ${{ matrix.target }}

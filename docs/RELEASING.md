@@ -52,7 +52,7 @@ gh secret set CARGO_REGISTRY_TOKEN --env crates-io --repo evocaslab/needs
 
 The workflow uses it only while the secret exists (a repository secret of the same name works too).
 
-## After v0.1.0: trusted publishing for crates.io, then delete the token (maintainer)
+## After the first published release (0.1.1): trusted publishing for crates.io, then delete the token (maintainer)
 
 1. For each crate, <https://crates.io/crates/evocaslab-needs-core/settings> and
    <https://crates.io/crates/evocaslab-needs/settings>, Trusted Publishing, Add:
@@ -96,11 +96,11 @@ The workflow uses it only while the secret exists (a repository secret of the sa
    just release-dry-run
    ```
 
-3. Tag and push (the tag must equal `v<version>`; the workflow fails otherwise), here for 0.1.0:
+3. Tag and push (the tag must equal `v<version>`; the workflow fails otherwise), here for 0.1.1:
 
    ```bash
-   git tag -a v0.1.0 -m "needs v0.1.0"
-   git push origin v0.1.0
+   git tag -a v0.1.1 -m "needs v0.1.1"
+   git push origin v0.1.1
    ```
 
 4. Watch the run: `gh run watch --repo evocaslab/needs`. Do not push the tag again after a failure: re-run the failed

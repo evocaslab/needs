@@ -2,7 +2,7 @@
 name: needs
 description: Check a repo's declared needs (tools, packages, services, env names, network) against this machine, lint needs.yaml, and keep the README needs table current with the needs CLI. Use when asked what a repo needs to run, develop, test, build or release, when setting up a machine for a repo, or when a README needs table or a CI workflow may be out of date.
 license: MIT OR Apache-2.0
-compatibility: needs 0.1.0 or newer, installed by the user (cargo install evocaslab-needs, or pipx install evocaslab-needs).
+compatibility: needs 0.1.1 or newer, installed by the user (cargo install evocaslab-needs, or pipx install evocaslab-needs).
 allowed-tools: Bash(needs check *) Bash(needs lint *) Bash(needs ci *) Bash(needs render --check *) Bash(needs agent-help) Bash(needs --help)
 metadata:
   repo: evocaslab/needs
