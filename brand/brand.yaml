@@ -71,6 +71,13 @@ assets:
   - {id: small-mark, form: small-mark, path: favicon.svg, mono: false, label: {en: Small mark (16 to 32 px)}}
   - {id: mono-mark, form: mono, path: logo-mark-mono.svg, label: {en: One colour}}
   - {id: lockup, form: lockup, path: logo-full.svg, mono: false, label: {en: Lockup}}
+  - {id: animated-mark, form: animated, path: logo-mark-animated.svg, animated: true, mono: false,
+     label: {en: Animated mark}, note: {en: The tick and the rows draw in once. Still under reduced motion.}}
+
+# schema 1 has no values key, so the four values are a brand-book section.
+book:
+  sections:
+    - {id: values, title: {en: Values}, files: {en: book/values.en.md}}
 
 budgets:
   svg_bytes: 4096

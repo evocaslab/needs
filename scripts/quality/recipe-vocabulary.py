@@ -101,7 +101,8 @@ def _files(base: Path, entries: list[str]) -> dict[str, Path]:
 
 
 def _git(*args: str, cwd: Path | None = None) -> str:
-    done = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=True)  # noqa: S603, S607 - fixed git argv, no shell
+    argv = ["git", "-c", "core.fsmonitor=false", *args]
+    done = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, check=True)  # noqa: S603 - fixed git argv, no shell
     return done.stdout.strip()
 
 

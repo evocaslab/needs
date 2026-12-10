@@ -3,8 +3,13 @@
   "files": [
     {
       "path": "generated/REUSE.snippet.toml",
-      "bytes": 567,
-      "sha256": "99ecc06c22cd436eb0036bab40bfae7d617eaf52356e9d52ae7bca12386dc742"
+      "bytes": 599,
+      "sha256": "a4f6c8b5564c474538b038c7dc0fc57013ae78dbc4547af21f564b3af2352fb2"
+    },
+    {
+      "path": "generated/animated-mark-dark.svg",
+      "bytes": 1034,
+      "sha256": "219b746bf1d21ce5a0a2f672e1d7ca11bd99f21067bbd21090852952b56a1d60"
     },
     {
       "path": "generated/banner-dark.svg",

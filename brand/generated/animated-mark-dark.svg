@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" aria-label="needs" viewBox="0 0 120 120">
+  <title>needs</title>
+  <style>
+    /* The resting state is logo-mark.svg; motion only draws it in, once. */
+    .s { fill: none; stroke: #04201A; stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; }
+    @media (prefers-reduced-motion: no-preference) {
+      .s { stroke-dasharray: 1 2; animation: draw 0.45s ease-out both; }
+      #check { animation-delay: 0.2s; }
+      #l1 { animation-delay: 0.6s; }
+      #a { animation-delay: 0.9s; }
+      #b { animation-delay: 1.15s; }
+    }
+    /* offset 1.1 hides the round cap too */
+    @keyframes draw { from { stroke-dashoffset: 1.1; } to { stroke-dashoffset: 0; } }
+  </style>
+  <rect width="108" height="108" x="6" y="6" rx="22" fill="#4FD1B0"/>
+  <path id="check" class="s" pathLength="1" d="m28 44 8 8 14-16"/>
+  <path id="l1" class="s" pathLength="1" d="M66 44h28"/>
+  <path id="a" class="s" pathLength="1" d="M30 80h20"/>
+  <path id="b" class="s" pathLength="1" d="M66 80h28"/>
+</svg>

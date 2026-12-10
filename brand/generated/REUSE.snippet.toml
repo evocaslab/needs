@@ -3,7 +3,7 @@
 # A `LicenseRef-` id also needs its text at LICENSES/<id>.txt (`reuse download` or copy the kit's licence file).
 
 [[annotations]]
-path = ["brand/favicon.svg", "brand/generated/**", "brand/logo-full.svg", "brand/logo-mark-mono.svg", "brand/logo-mark.svg"]
+path = ["brand/favicon.svg", "brand/generated/**", "brand/logo-full.svg", "brand/logo-mark-animated.svg", "brand/logo-mark-mono.svg", "brand/logo-mark.svg"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "EvoCASLab"
 SPDX-License-Identifier = "LicenseRef-All-Rights-Reserved"
