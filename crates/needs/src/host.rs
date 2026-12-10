@@ -78,7 +78,7 @@ impl Host for RealHost {
 /// Run a command with captured output; kill it at the timeout (Python's `subprocess.run(..., timeout=)`).
 fn run_with_timeout(argv: &[&str], timeout: Duration) -> Option<String> {
     let (program, rest) = argv.split_first()?;
-    // ommascan:ignore rust-command-dynamic the program is a tool name from the user's own needs.yaml, run with no shell
+    // omma:ignore rust-command-dynamic the program is a tool name from the user's own needs.yaml, run with no shell
     let mut child = Command::new(program)
         .args(rest)
         .stdin(Stdio::null())

@@ -9,6 +9,13 @@ in `brand/generated/` come from `brandforge build` and are never edited by hand 
 
 **Vision.** Nobody guesses which tools, services or variables a repo needs before it runs.
 
+**Values** (also in `brand/book/values.en.md`, a section of `brand.yaml`):
+
+- **Explicit.** Every need is written down.
+- **Honest.** A failed check is shown as failed.
+- **Plain.** Name what is missing and the command to fix it.
+- **Light.** It reads and checks, and installs nothing.
+
 ## Audience
 
 Developers and AI agents who set up a repo or a machine: they open a repo, must know what to install, and want a
@@ -29,7 +36,8 @@ Plain, exact, short sentences. Name the tool, the context and the missing item; 
 A rounded tile in the brand teal with a checklist inside: one ticked row and two open rows, drawn in strokes of 10
 units on a 120 unit grid. The tile reads at 16 px (the favicon uses one large tick). Files: `logo-mark.svg` (full
 colour), `logo-mark-mono.svg` (one colour, `currentColor`), `logo-full.svg` (lockup with the wordmark in Inter bold,
-lower case), `favicon.svg`.
+lower case), `favicon.svg`, `logo-mark-animated.svg` (the tick and rows draw in once; it rests as `logo-mark.svg` and
+does not move under `prefers-reduced-motion`).
 
 - Clear space: the height of one list row (about 20 units) on every side.
 - Minimum size: mark 16 px, lockup 120 px wide.

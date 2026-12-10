@@ -1,0 +1,4 @@
+- **Explicit.** Every need is written down.
+- **Honest.** A failed check is shown as failed.
+- **Plain.** Name what is missing and the command to fix it.
+- **Light.** It reads and checks, and installs nothing.
