@@ -6,7 +6,7 @@ members = ["crates/*"]
 resolver = "3"
 
 [workspace.package]
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 # Equals the pinned toolchain's minor (rust-toolchain.toml): an unpublished workspace has no older consumer.
 rust-version = "1.100"
@@ -16,7 +16,7 @@ keywords = ["needs", "yaml", "setup", "ci", "cli"]
 categories = ["command-line-utilities", "development-tools"]
 [workspace.dependencies]
 # `version` is what crates.io resolves; it must equal [workspace.package] version (release-check).
-needs_core = { package = "evocaslab-needs-core", path = "crates/needs-core", version = "0.1.1" }
+needs_core = { package = "evocaslab-needs-core", path = "crates/needs-core", version = "0.1.2" }
 # The command line (derive API), the same version HQ pins.
 clap = { version = "4.6.7", features = ["derive"] }
 # Windows paths without the `\\?\` prefix when the root is canonicalized (Python's Path.resolve prints none).

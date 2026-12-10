@@ -5,7 +5,11 @@ and the sdist, writes `SHA256SUMS` and the build-provenance attestations, publis
 `evocaslab-needs` to crates.io, publishes `evocaslab-needs` to PyPI and creates the GitHub release, with no manual
 approval step. No token is stored (OIDC trusted publishing on both registries), except the one first-release token
 below. A re-run of the workflow is safe: a version already on crates.io or PyPI is skipped and the GitHub release is
-updated in place.
+updated in place. One exception: if only `evocaslab-needs-core` got onto crates.io, a re-run within 7 days cannot
+publish `evocaslab-needs` (the publish-age cooldown in `.cargo/config.toml`); release the next patch instead.
+
+Both crates go out in one `cargo publish -p evocaslab-needs-core -p evocaslab-needs` call for the same reason: cargo
+then takes the sibling from the workspace, not from a registry version it must hold back.
 
 Practice: [HQ releases-and-versions](https://github.com/evocaslab/hq/blob/main/practices/releases-and-versions.md).
 Nothing publishes from a branch or from `main`: the workflow starts only when a `v*` tag is pushed.
@@ -52,7 +56,7 @@ gh secret set CARGO_REGISTRY_TOKEN --env crates-io --repo evocaslab/needs
 
 The workflow uses it only while the secret exists (a repository secret of the same name works too).
 
-## After the first published release (0.1.1): trusted publishing for crates.io, then delete the token (maintainer)
+## After the first published release (0.1.2): trusted publishing for crates.io, then delete the token (maintainer)
 
 1. For each crate, <https://crates.io/crates/evocaslab-needs-core/settings> and
    <https://crates.io/crates/evocaslab-needs/settings>, Trusted Publishing, Add:
@@ -96,11 +100,11 @@ The workflow uses it only while the secret exists (a repository secret of the sa
    just release-dry-run
    ```
 
-3. Tag and push (the tag must equal `v<version>`; the workflow fails otherwise), here for 0.1.1:
+3. Tag and push (the tag must equal `v<version>`; the workflow fails otherwise), here for 0.1.2:
 
    ```bash
-   git tag -a v0.1.1 -m "needs v0.1.1"
-   git push origin v0.1.1
+   git tag -a v0.1.2 -m "needs v0.1.2"
+   git push origin v0.1.2
    ```
 
 4. Watch the run: `gh run watch --repo evocaslab/needs`. Do not push the tag again after a failure: re-run the failed
@@ -108,18 +112,15 @@ The workflow uses it only while the secret exists (a repository secret of the sa
 5. Check: `cargo install --locked evocaslab-needs`, `pipx install evocaslab-needs`, `needs --version`, and
    `gh attestation verify <wheel> --repo evocaslab/needs` on a release file.
 
-The dry run does not publish `evocaslab-needs` while its `evocaslab-needs-core` version is not on crates.io: the
-workflow does that.
-
 ## What the workflow does
 
 | Job | Does |
 | --- | --- |
-| `verify` | `versions.sh` (tag = every package version), tagged commit is on `main`, fmt, clippy, tests, cargo-deny, `cargo publish --dry-run` of the core |
+| `verify` | `versions.sh` (tag = every package version), tagged commit is on `main`, fmt, clippy, tests, cargo-deny, `cargo publish --dry-run` of both crates |
 | `wheels` | maturin wheels: Linux x86_64 and aarch64 (manylinux), musl x86_64 and aarch64, macOS x86_64 and arm64, Windows x86_64 |
 | `sdist` | the source distribution |
 | `attest` | `SHA256SUMS` and a build-provenance attestation for every artifact |
-| `publish-crates` | `evocaslab-needs-core`, then `evocaslab-needs`, each skipped when its version is on crates.io (environment `crates-io`) |
+| `publish-crates` | `evocaslab-needs-core` and `evocaslab-needs` in one cargo call, each skipped when its version is on crates.io (environment `crates-io`) |
 | `publish-pypi` | wheels and sdist by trusted publishing, `skip-existing` (environment `pypi`) |
 | `github-release` | release for the tag with the artifacts and `SHA256SUMS` (created, or files replaced on a re-run) |
 
