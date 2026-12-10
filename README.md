@@ -1,21 +1,20 @@
 # needs
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="brand/generated/lockup-dark.svg">
-  <img alt="needs: what a repo needs, written down and checked" src="brand/logo-full.svg" width="300">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/evocaslab/needs/main/brand/generated/lockup-dark.svg">
+  <img alt="needs: what a repo needs, written down and checked" src="https://raw.githubusercontent.com/evocaslab/needs/main/brand/logo-full.svg" width="300">
 </picture>
 
 `needs` reads a repo's `needs.yaml` (what it needs to run, develop, test, build in CI and release) and checks this
 machine against it, lints the file, renders the README table and the setup-check block, and compares the CI
 workflows with the `ci` needs. It is the Rust port of HQ's `scripts/repos/needs.py` 1.1.0, with the same commands,
-output and exit codes. Rules for the file: HQ
-[needs-by-context](https://github.com/evocaslab/hq/blob/main/practices/needs-by-context.md).
+output and exit codes.
 
 Package `evocaslab-needs` (the binary is `needs`), library `evocaslab-needs-core`.
 
 ## Install
 
-Published from 0.1.2 on to crates.io and PyPI (a `v*` tag releases: [docs/RELEASING.md](docs/RELEASING.md)); to build
+Published from 0.1.2 on to crates.io and PyPI (a `v*` tag releases: [docs/RELEASING.md](https://github.com/evocaslab/needs/blob/main/docs/RELEASING.md)); to build
 from source use `just dev-build`.
 
 ```bash
@@ -52,7 +51,7 @@ Every command takes `--root` (default: the current folder).
 
 A coding agent can read what a repo needs and check the machine with `needs check --context develop --json`; the
 exit codes are in the table above; `needs agent-help` prints them with the JSON shape on one page. The skill
-[`skills/needs/SKILL.md`](skills/needs/SKILL.md) tells an agent how to use the commands (it needs `needs` 0.1.2 or
+[`skills/needs/SKILL.md`](https://github.com/evocaslab/needs/blob/main/skills/needs/SKILL.md) tells an agent how to use the commands (it needs `needs` 0.1.2 or
 newer on `PATH`):
 
 ```bash
@@ -71,7 +70,7 @@ just q-golden-live   # byte parity with HQ's needs.py on HQ and every clone unde
 just q-golden-bless  # rewrite the .out files of the synthetic cases in tests/golden with HQ's needs.py
 just release-check   # on a clean main: the tag equals the `version` in Cargo.toml
 just release-versions [vX.Y.Z]  # Cargo.toml, the needs_core pin, Cargo.lock and the wheel metadata agree (and the tag)
-just release-dry-run [vX.Y.Z]   # cargo publish --dry-run for needs-core, wheel and sdist build; publishes nothing
+just release-dry-run [vX.Y.Z]   # cargo publish --dry-run for both crates, wheel and sdist build; publishes nothing
 ```
 
 Tests: `crates/needs/tests/ported.rs` holds every case of HQ's `test_needs.py`; `crates/needs/tests/golden.rs`
@@ -111,5 +110,7 @@ New code goes into the crates above; IO stays out of `needs-core`. Lints are in 
 
 ## License
 
-`MIT OR Apache-2.0`, at your option: [LICENSE](LICENSE), [LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE).
+`MIT OR Apache-2.0`, at your option: [LICENSE](https://github.com/evocaslab/needs/blob/main/LICENSE),
+[LICENSE-MIT](https://github.com/evocaslab/needs/blob/main/LICENSE-MIT),
+[LICENSE-APACHE](https://github.com/evocaslab/needs/blob/main/LICENSE-APACHE).
 The name and the logo are not licensed.
