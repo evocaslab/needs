@@ -15,7 +15,7 @@ Package `evocaslab-needs` (the binary is `needs`), library `evocaslab-needs-core
 
 ## Install
 
-Published from 0.1.1 on to crates.io and PyPI (a `v*` tag releases: [docs/RELEASING.md](docs/RELEASING.md)); to build
+Published from 0.1.2 on to crates.io and PyPI (a `v*` tag releases: [docs/RELEASING.md](docs/RELEASING.md)); to build
 from source use `just dev-build`.
 
 ```bash
@@ -52,7 +52,7 @@ Every command takes `--root` (default: the current folder).
 
 A coding agent can read what a repo needs and check the machine with `needs check --context develop --json`; the
 exit codes are in the table above; `needs agent-help` prints them with the JSON shape on one page. The skill
-[`skills/needs/SKILL.md`](skills/needs/SKILL.md) tells an agent how to use the commands (it needs `needs` 0.1.1 or
+[`skills/needs/SKILL.md`](skills/needs/SKILL.md) tells an agent how to use the commands (it needs `needs` 0.1.2 or
 newer on `PATH`):
 
 ```bash

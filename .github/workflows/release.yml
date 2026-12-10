@@ -45,8 +45,8 @@ jobs:
         with:
           tool: cargo-deny
       - run: cargo deny check
-      - name: Dry run of the first crate
-        run: cargo publish --dry-run --locked -p evocaslab-needs-core
+      - name: Dry run of both crates, as publish-crates calls them
+        run: cargo publish --dry-run --locked -p evocaslab-needs-core -p evocaslab-needs
 
   wheels:
     name: wheel (${{ matrix.name }})
@@ -153,7 +153,8 @@ jobs:
           if-no-files-found: error
 
   publish-crates:
-    # needs-core first, then needs. A version already on crates.io is skipped, so a re-run after a later failure works.
+    # cargo orders needs-core before needs. A version already on crates.io is skipped, so a re-run after a later
+    # failure works (docs/RELEASING.md has the one exception).
     needs: [verify, attest]
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -192,15 +193,20 @@ jobs:
       - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
         if: steps.token.outputs.use_secret == 'false'
         id: auth
-      - name: Publish evocaslab-needs-core
-        if: steps.todo.outputs.evocaslab-needs-core == 'publish'
-        run: cargo publish --locked -p evocaslab-needs-core
+      # One cargo call for both crates: the 7-day cooldown of .cargo/config.toml refuses a needs-core that an
+      # earlier call has just published.
+      - name: Publish the crates
+        if: >-
+          steps.todo.outputs.evocaslab-needs-core == 'publish' ||
+          steps.todo.outputs.evocaslab-needs == 'publish'
+        run: |
+          packages=()
+          if [[ "$CORE" == publish ]]; then packages+=(-p evocaslab-needs-core); fi
+          if [[ "$BIN" == publish ]]; then packages+=(-p evocaslab-needs); fi
+          cargo publish --locked "${packages[@]}"
         env:
-          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token || secrets.CARGO_REGISTRY_TOKEN }}
-      - name: Publish evocaslab-needs (cargo waits until needs-core is in the index)
-        if: steps.todo.outputs.evocaslab-needs == 'publish'
-        run: cargo publish --locked -p evocaslab-needs
-        env:
+          CORE: ${{ steps.todo.outputs.evocaslab-needs-core }}
+          BIN: ${{ steps.todo.outputs.evocaslab-needs }}
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token || secrets.CARGO_REGISTRY_TOKEN }}
 
   publish-pypi:

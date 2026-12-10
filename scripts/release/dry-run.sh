@@ -2,10 +2,10 @@
 # Release dry run: everything a release does short of publishing, so the tag is pushed with no surprise.
 # Usage: scripts/release/dry-run.sh [<tag>]
 #   <tag>  optional, e.g. v0.1.0; passed to versions.sh (default: only the files are compared with each other).
-# Steps: versions.sh; `cargo publish --dry-run` for evocaslab-needs-core; the file list of evocaslab-needs (its own
-# dry run needs evocaslab-needs-core on crates.io, so it only works after core is published: the workflow runs it
-# then); a maturin wheel and sdist into a temp folder, their file names checked against the version. Maturin comes
-# from PATH or `uvx`; without either that step is reported as skipped (not as a pass). Nothing is published.
+# Steps: versions.sh; one `cargo publish --dry-run` for both crates (one call, so the publish-age cooldown does not
+# refuse the sibling that is not on crates.io yet); a maturin wheel and sdist into a temp folder, their file names
+# checked against the version. Maturin comes from PATH or `uvx`; without either that step is reported as skipped
+# (not as a pass). Nothing is published.
 # Bash 3.2 compatible.
 set -euo pipefail
 
@@ -22,11 +22,8 @@ cd "${root}"
 "${root}/scripts/release/versions.sh" ${1:+"$1"}
 version="$(sed -n '/^\[workspace\.package\]/,/^\[/{s/^version = "\(.*\)"$/\1/p;}' Cargo.toml | head -n 1)"
 
-echo "release-dry-run: cargo publish --dry-run (evocaslab-needs-core)"
-cargo publish --dry-run --locked --allow-dirty -p evocaslab-needs-core
-
-echo "release-dry-run: packaged files of evocaslab-needs"
-cargo package --list --locked --allow-dirty -p evocaslab-needs >/dev/null
+echo "release-dry-run: cargo publish --dry-run (evocaslab-needs-core, evocaslab-needs)"
+cargo publish --dry-run --locked --allow-dirty -p evocaslab-needs-core -p evocaslab-needs
 
 if command -v maturin >/dev/null 2>&1; then
     maturin=(maturin)
