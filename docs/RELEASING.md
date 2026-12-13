@@ -90,7 +90,8 @@ The workflow uses it only while the secret exists (a repository secret of the sa
 
 1. On a branch: bump `[workspace.package] version` and the `version` of the `needs_core` line in the root `Cargo.toml`
    (same number), run `cargo update -p evocaslab-needs-core -p evocaslab-needs --offline` (refreshes `Cargo.lock`),
-   date the entry in `CHANGELOG.md`, add the one in `docs/changelog/`, land it by the usual flow.
+   date the entry in `CHANGELOG.md`, add the one in `docs/changelog/`, rewrite `README.registry.md` (`dossier registry
+   --write`, the command at the `dossier` hook in `.pre-commit-config.yaml`), land it by the usual flow.
 2. On the landed `main`, with `ci` green:
 
    ```bash
@@ -116,7 +117,7 @@ The workflow uses it only while the secret exists (a repository secret of the sa
 
 | Job | Does |
 | --- | --- |
-| `verify` | `versions.sh` (tag = every package version), tagged commit is on `main`, fmt, clippy, tests, cargo-deny, `cargo publish --dry-run` of both crates |
+| `verify` | `versions.sh` (tag = every package version), tagged commit is on `main`, fmt, clippy, tests, cargo-deny, `cargo publish --dry-run` of both crates, `dossier registry --live` (the links of `README.registry.md` answer) |
 | `wheels` | maturin wheels: Linux x86_64 and aarch64 (manylinux), musl x86_64 and aarch64, macOS x86_64 and arm64, Windows x86_64 |
 | `sdist` | the source distribution |
 | `attest` | `SHA256SUMS` and a build-provenance attestation for every artifact |

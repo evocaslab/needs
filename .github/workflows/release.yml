@@ -47,6 +47,11 @@ jobs:
       - run: cargo deny check
       - name: Dry run of both crates, as publish-crates calls them
         run: cargo publish --dry-run --locked -p evocaslab-needs-core -p evocaslab-needs
+      # The links in README.registry.md name this tag: each one of this repository must answer before anything is
+      # published. dossier v0.2.0, pinned by commit.
+      - run: >-
+          pipx run --spec git+https://github.com/evocaslab/dossier@384b9c48eb894b015a0b5bd7184aa82a6aae92b0
+          dossier registry --live
 
   wheels:
     name: wheel (${{ matrix.name }})
