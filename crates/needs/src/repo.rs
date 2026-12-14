@@ -214,15 +214,7 @@ pub fn generated_problems(root: &Path) -> std::io::Result<Vec<String>> {
     Ok(render(root, &needs, "", false)?
         .into_iter()
         .filter(|(name, state)| (name == "README.md" && state != "current") || state == "stale")
-        .map(|(name, state)| {
-            // The old command text stays where the fixtures of needs.py cover it.
-            let command = if name == DOC_FILE || state == "no-link" {
-                "needs render"
-            } else {
-                "scripts/needs.py render"
-            };
-            format!("{name}: {state} (run {command})")
-        })
+        .map(|(name, state)| format!("{name}: {state} (run needs render)"))
         .collect())
 }
 

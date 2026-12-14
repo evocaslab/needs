@@ -77,6 +77,11 @@ fn python(hq: &Path, args: &[&str], root: &Path) -> String {
     record(&output)
 }
 
+/// What needs.py wrote, with the one known message difference applied: it names itself in the "run ..." hint.
+fn as_needs(expected: &str) -> String {
+    expected.replace("(run scripts/needs.py render)", "(run needs render)")
+}
+
 /// The first line where two results differ, for the failure message.
 fn first_difference(expected: &str, actual: &str) -> String {
     let pair = expected
@@ -235,9 +240,10 @@ fn fixtures() {
     for dir in &dirs {
         for (name, args) in commands {
             total += 1;
-            let expected = std::fs::read_to_string(dir.join(format!("{name}.out")))
+            let written = std::fs::read_to_string(dir.join(format!("{name}.out")))
                 .unwrap()
                 .replace("\r\n", "\n");
+            let expected = as_needs(&written);
             let actual = rust(args, dir);
             if actual != expected {
                 failures.push(format!(
@@ -283,7 +289,7 @@ fn live() {
     for root in &roots {
         for args in &commands {
             total += 1;
-            let expected = python(&hq, args, root);
+            let expected = as_needs(&python(&hq, args, root));
             let actual = rust(args, root);
             if actual != expected {
                 failures.push(format!(
