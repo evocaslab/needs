@@ -118,11 +118,11 @@ repos:
         files: ^(needs\.yaml|crates/.*|\.python-version|pyproject\.toml)$
         pass_filenames: false
     -   id: needs-render
-        # The README Needs table is generated from needs.yaml.
+        # The needs table (docs/needs.md) and its README link are generated from needs.yaml.
         name: needs.yaml render is current
         entry: cargo run --locked -q -p evocaslab-needs -- render --check
         language: system
-        files: ^(needs\.yaml|README\.md|crates/.*)$
+        files: ^(needs\.yaml|README\.md|docs/needs\.md|crates/.*)$
         pass_filenames: false
     -   id: backlog
         # Backlog files: frontmatter, known status, id = file name, a title.

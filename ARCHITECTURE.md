@@ -3,7 +3,7 @@
 Not yet reviewed.
 
 `needs` is a command-line tool. A developer, an agent or a CI job runs it in a repo to check the machine against the
-repo's `needs.yaml`, to lint that file, to keep the generated README table and setup-check block current, and to
+repo's `needs.yaml`, to lint that file, to keep the generated needs table and setup-check block current, and to
 compare the CI workflows with the `ci` needs. It is the Rust port of HQ's `scripts/repos/needs.py` 1.1.0 and prints
 the same bytes.
 
@@ -38,7 +38,7 @@ flowchart TB
     accDescr: The needs binary parses its arguments and does the IO; needs-core holds the pure rules it calls.
     subgraph host["Host"]
         bin["needs [Rust binary]<br/>CLI, repo files, Host trait"] -->|"calls"| core["needs-core [Rust library]<br/>YAML 1.1, lint, render, ci, report"]
-        bin -->|"reads, writes [files]"| repo[("needs.yaml, README.md, setup-check.sh, workflows [files]")]
+        bin -->|"reads, writes [files]"| repo[("needs.yaml, README.md, docs/needs.md, setup-check.sh, workflows [files]")]
     end
     classDef service fill:#D9EAF3,stroke:#0072B2,stroke-width:2px,color:#1B1F24
     classDef store fill:#E0ECE0,stroke:#2E7D32,stroke-width:2px,color:#1B1F24

@@ -45,9 +45,9 @@ enum Command {
         #[command(flatten)]
         root: RootArg,
     },
-    /// write or verify the README table and setup-check block
+    /// write or verify the needs table and setup-check block
     Render {
-        /// verify only; exit 1 when a block is stale or missing
+        /// verify only; exit 1 when a block or the README link is stale or missing
         #[arg(long)]
         check: bool,
         /// setup-check script (default: scripts/setup/setup-check.sh)
@@ -80,8 +80,9 @@ Commands (every one takes --root DIR, default: the current folder):
   needs lint
       exit 0 ok, 1 problems
   needs render [--check] [--setup-check FILE]
-      writes the README needs table and the setup-check block; with --check only verifies
-      exit 0 ok, 1 stale (with --check), 2 needs.yaml does not lint
+      writes docs/needs.md (linked from the README) and the setup-check block; with --check only verifies.
+      A README that still holds the needs:begin block keeps its table there
+      exit 0 ok, 1 stale or not linked (with --check), 2 needs.yaml does not lint
   needs ci
       compares the workflows with the ci needs; exit 0 match, 1 differences, 2 needs.yaml does not lint
   needs agent-help

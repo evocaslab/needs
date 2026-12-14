@@ -33,5 +33,6 @@ masthead:
   registry: crates:evocaslab-needs
   badges: [ci, version] # no license badge: GitHub cannot name this dual licence
   links:
+    - {text: Needs, url: docs/needs.md}
     - {text: Changelog, url: CHANGELOG.md}
     - {text: Releasing, url: docs/RELEASING.md}

@@ -5,8 +5,8 @@
 
 <p align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/evocaslab/needs/v0.1.2/brand/generated/lockup-dark.svg">
-  <img src="https://raw.githubusercontent.com/evocaslab/needs/v0.1.2/brand/logo-full.svg" alt="needs: what a repo needs, written down and checked" height="100">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/evocaslab/needs/v0.2.0/brand/generated/lockup-dark.svg">
+  <img src="https://raw.githubusercontent.com/evocaslab/needs/v0.2.0/brand/logo-full.svg" alt="needs: what a repo needs, written down and checked" height="100">
 </picture>
 </p>
 
@@ -14,12 +14,12 @@
 
 [![CI](https://github.com/evocaslab/needs/actions/workflows/ci.yml/badge.svg)](https://github.com/evocaslab/needs/actions/workflows/ci.yml) [![crates](https://img.shields.io/crates/v/evocaslab-needs)](https://crates.io/crates/evocaslab-needs)
 
-[Changelog](https://github.com/evocaslab/needs/blob/v0.1.2/CHANGELOG.md) · [Releasing](https://github.com/evocaslab/needs/blob/v0.1.2/docs/RELEASING.md)
+[Needs](https://github.com/evocaslab/needs/blob/v0.2.0/docs/needs.md) · [Changelog](https://github.com/evocaslab/needs/blob/v0.2.0/CHANGELOG.md) · [Releasing](https://github.com/evocaslab/needs/blob/v0.2.0/docs/RELEASING.md)
 
 <!-- dossier:masthead:end -->
 
 `needs` reads a repo's `needs.yaml` (what it needs to run, develop, test, build in CI and release) and checks this
-machine against it, lints the file, renders the README table and the setup-check block, and compares the CI
+machine against it, lints the file, renders the needs table and the setup-check block, and compares the CI
 workflows with the `ci` needs. It is the Rust port of HQ's `scripts/repos/needs.py` 1.1.0, with the same commands,
 output and exit codes.
 
@@ -27,7 +27,7 @@ Package `evocaslab-needs` (the binary is `needs`), library `evocaslab-needs-core
 
 ## Install
 
-Published from 0.1.2 on to crates.io and PyPI (a `v*` tag releases: [docs/RELEASING.md](https://github.com/evocaslab/needs/blob/v0.1.2/docs/RELEASING.md)); to build
+Published from 0.1.2 on to crates.io and PyPI (a `v*` tag releases: [docs/RELEASING.md](https://github.com/evocaslab/needs/blob/v0.2.0/docs/RELEASING.md)); to build
 from source use `just dev-build`.
 
 ```bash
@@ -46,7 +46,7 @@ wheels, the sdist and `SHA256SUMS` on its GitHub release page; verify a download
 just setup-all                                  # tools and hooks (needs rustup; cargo-nextest and cargo-deny via `cargo install --locked`)
 just dev-run check --context develop            # this machine against the develop needs of the current folder
 just dev-run lint --root ~/dev/some-repo        # validate a needs.yaml
-just dev-run render --check                     # exit 1 when the README table or setup-check block is stale
+just dev-run render --check                     # exit 1 when the needs table, its link or the setup-check block is stale
 just dev-run ci                                 # do the workflows install what the ci needs say?
 just dev-build                                  # release build: target/release/needs
 ```
@@ -55,16 +55,20 @@ just dev-build                                  # release build: target/release/
 | --- | --- |
 | `check --context <run\|develop\|test\|ci\|release> [--part P] [--network] [--json]` | 0 ok, 1 a required need is missing, 2 needs.yaml does not lint |
 | `lint` | 0 ok, 1 problems |
-| `render [--check] [--setup-check FILE]` | 0 ok, 1 stale (with `--check`), 2 needs.yaml does not lint |
+| `render [--check] [--setup-check FILE]` | 0 ok, 1 stale or not linked (with `--check`), 2 needs.yaml does not lint |
 | `ci` | 0 match or no workflow, 1 differences, 2 needs.yaml does not lint |
 
 Every command takes `--root` (default: the current folder).
+
+`render` writes the needs table to `docs/needs.md`, with an icon and a word for each kind and level, and links it
+from the README; `render --check` fails when the table is stale or the link is gone (0.2.0 on). A README that
+holds the `needs:begin` block keeps its table there; to move it, delete the section and run `render`.
 
 ## Use with AI agents
 
 A coding agent can read what a repo needs and check the machine with `needs check --context develop --json`; the
 exit codes are in the table above; `needs agent-help` prints them with the JSON shape on one page. The skill
-[`skills/needs/SKILL.md`](https://github.com/evocaslab/needs/blob/v0.1.2/skills/needs/SKILL.md) tells an agent how to use the commands (it needs `needs` 0.1.2 or
+[`skills/needs/SKILL.md`](https://github.com/evocaslab/needs/blob/v0.2.0/skills/needs/SKILL.md) tells an agent how to use the commands (it needs `needs` 0.1.2 or
 newer on `PATH`):
 
 ```bash
@@ -96,37 +100,19 @@ and `just q-secrets` on `main`.
 crates.io and PyPI show `README.registry.md`, a generated copy of this file with links of the release tag. After
 editing this file or the version, rewrite it (the command is in `.pre-commit-config.yaml`, at the `dossier` hook).
 
-Known differences from needs.py: the text after `invalid YAML:` comes from another parser; a file that
+New code goes into the crates above; IO stays out of `needs-core`. Lints are in the root `Cargo.toml`.
+
+Known differences from needs.py: the needs table lives in `docs/needs.md` (see Run); the text after `invalid YAML:` comes from another parser; a file that
 is not UTF-8 is reported instead of a traceback; `--version` prints `needs <version>`; usage errors are clap's; version
 digits are ASCII only; `*.toml` pins are read as TOML 1.1; commands that `check` runs get an empty stdin.
 
 ## Needs
 
-Generated from `needs.yaml` (`scripts/needs.py render`).
-
-<!-- needs:begin (generated by scripts/needs.py render; do not edit) -->
-| Need | Contexts | Level | Why |
-| --- | --- | --- | --- |
-| `git` (tool) | develop, release | required | version control and worktrees |
-| `uv` (tool) | develop, test, ci | required | runs the Python tools, helper scripts and the hooks |
-| `python` (tool) | develop, test | required | the interpreter uv installs for the packages and scripts |
-| `just` (tool) | develop, test, release | required | every command is a recipe |
-| `prek` (tool) | develop | required | runs the gate hooks (.pre-commit-config.yaml) |
-| `gh` (tool) | develop, release | required | pull requests, issues and the template clones |
-| `node` (tool) | develop | optional | the markdownlint hook runs on Node |
-| `tmux` (tool) | develop | optional | hosts the Claude Code sessions (just cc-1) |
-| `claude` (tool) | develop | optional | Claude Code is the agent that works in this repo |
-| `cargo` (tool) | develop, test, ci, release | required | builds and checks the Rust workspace |
-| `cargo-nextest` (tool) | develop, test, ci | required | runs the Rust tests (just q-test) |
-| `cargo-deny` (tool) | develop, ci, release | required | advisories, licenses, bans and sources of the Rust dependencies (just q-deny) |
-| `pypi.org,files.pythonhosted.org,github.com,index.crates.io,static.crates.io` (network) | develop, test, release | required | uv sync, cargo fetch, the hook repos and the cargo-deny advisory database are fetched on first use |
-<!-- needs:end -->
-
-New code goes into the crates above; IO stays out of `needs-core`. Lints are in the root `Cargo.toml`.
+What it takes to run and work on this repo: [docs/needs.md](https://github.com/evocaslab/needs/blob/v0.2.0/docs/needs.md), generated from `needs.yaml`.
 
 ## License
 
-`MIT OR Apache-2.0`, at your option: [LICENSE](https://github.com/evocaslab/needs/blob/v0.1.2/LICENSE),
-[LICENSE-MIT](https://github.com/evocaslab/needs/blob/v0.1.2/LICENSE-MIT),
-[LICENSE-APACHE](https://github.com/evocaslab/needs/blob/v0.1.2/LICENSE-APACHE).
+`MIT OR Apache-2.0`, at your option: [LICENSE](https://github.com/evocaslab/needs/blob/v0.2.0/LICENSE),
+[LICENSE-MIT](https://github.com/evocaslab/needs/blob/v0.2.0/LICENSE-MIT),
+[LICENSE-APACHE](https://github.com/evocaslab/needs/blob/v0.2.0/LICENSE-APACHE).
 The name and the logo are not licensed.
