@@ -12,7 +12,7 @@
 
 **What a repo needs, written down and checked.**
 
-[![CI](https://github.com/evocaslab/needs/actions/workflows/ci.yml/badge.svg)](https://github.com/evocaslab/needs/actions/workflows/ci.yml) [![crates](https://img.shields.io/crates/v/evocaslab-needs)](https://crates.io/crates/evocaslab-needs) [![License](https://img.shields.io/github/license/evocaslab/needs)](https://github.com/evocaslab/needs/blob/HEAD/LICENSE)
+[![CI](https://github.com/evocaslab/needs/actions/workflows/ci.yml/badge.svg)](https://github.com/evocaslab/needs/actions/workflows/ci.yml) [![crates](https://img.shields.io/crates/v/evocaslab-needs)](https://crates.io/crates/evocaslab-needs)
 
 [Changelog](https://github.com/evocaslab/needs/blob/v0.1.2/CHANGELOG.md) · [Releasing](https://github.com/evocaslab/needs/blob/v0.1.2/docs/RELEASING.md)
 
