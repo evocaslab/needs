@@ -49,3 +49,15 @@ jobs:
         with:
           tool: cargo-deny
       - run: cargo deny check
+
+  masthead:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The README top block is generated from dossier.yaml; drift fails here.
+      - uses: evocaslab/dossier@384b9c48eb894b015a0b5bd7184aa82a6aae92b0 # v0.2.0
+        with:
+          mode: masthead-check
