@@ -22,3 +22,16 @@ parts:
 # A crate boundary: the library crate never depends on the CLI crate.
 boundaries:
   cmd: [scripts/quality/check-boundaries.sh]
+# The README top block; `dossier masthead --write` regenerates it, CI fails on drift.
+masthead:
+  logo: brand/logo-full.svg
+  logo_dark: brand/generated/lockup-dark.svg
+  alt: "needs: what a repo needs, written down and checked"
+  height: 100
+  tagline: What a repo needs, written down and checked.
+  repo: evocaslab/needs
+  registry: crates:evocaslab-needs
+  badges: [ci, version, license]
+  links:
+    - {text: Changelog, url: CHANGELOG.md}
+    - {text: Releasing, url: docs/RELEASING.md}
