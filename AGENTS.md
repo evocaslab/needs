@@ -67,7 +67,7 @@ This file holds only what is specific to this repo; it wins where the two differ
 - Development flow: this repo follows [HQ dev-flow](https://github.com/evocaslab/hq/blob/main/practices/dev-flow.md)
   (kind: library, a CLI published to crates.io and PyPI; release by tag `vX.Y.Z`); its path, with the tiers it lacks,
   is the Atlas model `docs/architecture/dev-flow/`, updated with any change to hooks, workflows or release recipes.
-- T0 commit: the prek commit hooks. T1 push: `just q-gate-bg`, advisory. T2 landing: `just q-check` on the branch
+- T0 commit: the `prek` commit hooks. T1 push: `just q-gate-bg`, advisory. T2 landing: `just q-check` on the branch
   merged with `origin/main`, run by the maintainer's ship command, which updates main. T3 after merge: `ci.yml` on
   `main`. T4 nightly: `nightly.yml` (`just q-check` and `just q-secrets` on `main`). A red T3 or T4 blocks a deploy and
   a release tag, never a landing.
