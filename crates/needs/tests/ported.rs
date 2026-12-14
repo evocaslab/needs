@@ -8,7 +8,7 @@ use needs::check::{check_display, check_needs};
 use needs::host::Host;
 use needs::repo::{ci_problems, generated_problems, lint, load_needs, read_pin, render};
 use needs_core::ci::apt_packages;
-use needs_core::render::{README_BEGIN, SETUP_BEGIN, SETUP_END};
+use needs_core::render::{README_BEGIN, README_END, SETUP_BEGIN, SETUP_END};
 use needs_core::report::Row;
 
 const GOOD: &str = "\
@@ -323,11 +323,91 @@ fn os_restricted_need_is_not_applicable() {
     assert_eq!(rows["git"].state, "n.a.");
 }
 
+#[expect(
+    clippy::unwrap_used,
+    reason = "test setup: a failed render fails the test"
+)]
+fn states(root: &Path, write: bool) -> BTreeMap<String, String> {
+    let (needs, _) = load_needs(root);
+    render(root, &needs, "", write)
+        .unwrap()
+        .into_iter()
+        .collect()
+}
+
+#[expect(
+    clippy::unwrap_used,
+    reason = "test setup: a failed read fails the test"
+)]
+fn read(path: &Path) -> String {
+    std::fs::read_to_string(path).unwrap().replace("\r\n", "\n")
+}
+
+#[test]
+fn render_writes_a_linked_needs_page() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = repo(dir.path(), GOOD);
+    write(&root.join("README.md"), "# Repo\n");
+    assert_eq!(states(&root, false)["README.md"], "no-block");
+    let written = states(&root, true);
+    assert_eq!(written["README.md"], "updated");
+    assert_eq!(written["docs/needs.md"], "updated");
+    let page = read(&root.join("docs").join("needs.md"));
+    assert!(page.starts_with("# Needs\n"));
+    assert!(page.contains(
+        "| `git` | \u{1f527} tool | \u{2757} required | develop, ci | version control |"
+    ));
+    assert!(page.contains("\u{2795} optional"));
+    let readme = read(&root.join("README.md"));
+    assert!(readme.contains("](docs/needs.md)"));
+    assert!(!readme.contains(README_BEGIN));
+    assert_eq!(generated_problems(&root).unwrap(), Vec::<String>::new());
+    let again = states(&root, true);
+    assert_eq!(again["README.md"], "current");
+    assert_eq!(again["docs/needs.md"], "current");
+
+    write(
+        &root.join("needs.yaml"),
+        &GOOD.replace("version control", "vcs"),
+    );
+    assert!(has(
+        &generated_problems(&root).unwrap(),
+        "docs/needs.md: stale"
+    ));
+    states(&root, true);
+    write(&root.join("README.md"), "# Repo\n");
+    assert!(has(
+        &generated_problems(&root).unwrap(),
+        "README.md: no-link"
+    ));
+}
+
+#[test]
+fn render_keeps_the_text_of_a_hand_written_needs_page() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = repo(dir.path(), GOOD);
+    write(&root.join("README.md"), "[needs](docs/needs.md)\n");
+    write(
+        &root.join("docs").join("needs.md"),
+        "# Mine\n\nHand text.\n",
+    );
+    assert_eq!(states(&root, false)["README.md"], "no-block");
+    assert_eq!(states(&root, true)["docs/needs.md"], "updated");
+    let page = read(&root.join("docs").join("needs.md"));
+    assert!(page.starts_with("# Mine\n\nHand text.\n\n"));
+    assert!(page.contains(README_BEGIN));
+    assert_eq!(read(&root.join("README.md")), "[needs](docs/needs.md)\n");
+}
+
 #[test]
 fn render_writes_blocks_and_check_detects_staleness() {
     let dir = tempfile::tempdir().unwrap();
     let root = repo(dir.path(), GOOD);
-    write(&root.join("README.md"), "# Repo\n");
+    // A README that holds the block itself keeps its table there.
+    write(
+        &root.join("README.md"),
+        &format!("# Repo\n\n{README_BEGIN}\n{README_END}\n"),
+    );
     let script_path = root.join("scripts").join("setup").join("setup-check.sh");
     write(
         &script_path,
@@ -338,7 +418,7 @@ fn render_writes_blocks_and_check_detects_staleness() {
         .unwrap()
         .into_iter()
         .collect();
-    assert_eq!(states["README.md"], "no-block");
+    assert_eq!(states["README.md"], "stale");
     assert_ne!(generated_problems(&root).unwrap(), Vec::<String>::new());
     let states: BTreeMap<String, String> = render(&root, &needs, "", true)
         .unwrap()

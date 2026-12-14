@@ -2,6 +2,12 @@
 
 All notable changes. Versions follow semver. Per-branch notes are in [docs/changelog/](docs/changelog/).
 
+## 0.2.0 - 2026-12-14
+
+- Changed: `needs render` writes the table to `docs/needs.md`, with an icon and a word for each kind and level, and
+  links it from the README. A README that holds the `needs:begin` block keeps its table there.
+- Changed: `needs render --check` also fails when the README lost the link to `docs/needs.md`.
+
 ## 0.1.2 - 2026-12-10
 
 First release of all packages: crates `evocaslab-needs-core` and `evocaslab-needs`, PyPI package `evocaslab-needs`.

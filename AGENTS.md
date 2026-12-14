@@ -55,8 +55,8 @@ This file holds only what is specific to this repo; it wins where the two differ
   `exclude-newer-package` after reading its advisory. Never commit a secret: the gitleaks hook stops it, a real hit
   is rotated. Details: [HQ supply-chain-security](https://github.com/evocaslab/hq/blob/main/practices/supply-chain-security.md).
 - **Needs**: `needs.yaml` states what the repo needs per context (tools, packages, services, display, env names,
-  network); add a new need in the same commit that introduces it, then `just dev-run lint` and `just dev-run render` (the README
-  table between the markers is generated). Never copy a pinned version into it. This repo is the only implementation
+  network); add a new need in the same commit that introduces it, then `just dev-run lint` and `just dev-run render` (the table
+  between the markers in `docs/needs.md` is generated). Never copy a pinned version into it. This repo is the only implementation
   of `needs` (the Rust binary); there is no Python copy. Details: HQ
   [needs-by-context](https://github.com/evocaslab/hq/blob/main/practices/needs-by-context.md).
 - To find HQ practices or backlog items, call the `hq` MCP tools first (`practices_for`, `practices_get`, `practices_search`, `backlog_list`, `backlog_get`; load them with ToolSearch `hq`); fall back to the HQ checkout's files and `just` when the server is not connected. Reasoning: HQ [agent-instructions](https://github.com/evocaslab/hq/blob/main/practices/agent-instructions.md#use-the-mcp-for-practices-and-tasks).

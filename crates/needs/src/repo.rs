@@ -5,7 +5,7 @@ use std::path::{Component, Path, PathBuf};
 use needs_core::model::{self, NEEDS_FILE, Need};
 use needs_core::pin::{pin_value, split_pin};
 use needs_core::render::{
-    self, README_BEGIN, README_END, SETUP_BEGIN, SETUP_CHECK_FILES, SETUP_END,
+    self, DOC_FILE, README_BEGIN, README_END, SETUP_BEGIN, SETUP_CHECK_FILES, SETUP_END,
 };
 use needs_core::{ci, py};
 
@@ -72,7 +72,105 @@ fn posix_name(root: &Path, path: &Path) -> String {
     parts.join("/")
 }
 
-/// Render or verify the generated blocks: `(file, state)` with state current, stale, updated, no-block or absent.
+/// Replace the block of one file: the state is current, stale, updated or no-block.
+fn settle(
+    path: &Path,
+    old: &str,
+    new: Option<String>,
+    write: bool,
+) -> std::io::Result<&'static str> {
+    Ok(match new {
+        None => "no-block",
+        Some(new) if new == old => "current",
+        Some(new) if write => {
+            write_text(path, &new)?;
+            "updated"
+        }
+        Some(_) => "stale",
+    })
+}
+
+fn read_generated(path: &Path, name: &str) -> std::io::Result<String> {
+    read_text(path).ok_or_else(|| std::io::Error::other(format!("{name}: not UTF-8 text")))
+}
+
+/// The needs table: in `docs/needs.md`, linked from the README, unless the README holds the block itself. A README
+/// without a block and no needs page reads as `no-block` when verifying; writing creates the page and the link.
+fn render_table(
+    root: &Path,
+    needs: &[Need],
+    write: bool,
+) -> std::io::Result<Vec<(String, String)>> {
+    let readme = root.join("README.md");
+    let doc = root.join(DOC_FILE);
+    let readme_old = if readme.is_file() {
+        Some(read_generated(&readme, "README.md")?)
+    } else {
+        None
+    };
+    let doc_old = if doc.is_file() {
+        Some(read_generated(&doc, DOC_FILE)?)
+    } else {
+        None
+    };
+    let has_block =
+        |text: &str| render::replace_block(text, README_BEGIN, README_END, "").is_some();
+    let inline = readme_old.as_deref().is_some_and(has_block);
+    let page = doc_old.as_deref().is_some_and(has_block);
+    let mut out = Vec::new();
+    let Some(readme_old) = readme_old else {
+        out.push(("README.md".to_owned(), "absent".to_owned()));
+        if let Some(old) = doc_old.filter(|_| page) {
+            let body = render::doc_table(needs);
+            let new = render::replace_block(&old, README_BEGIN, README_END, &body);
+            let state = settle(&doc, &old, new, write)?;
+            out.push((DOC_FILE.to_owned(), state.to_owned()));
+        }
+        return Ok(out);
+    };
+    if inline {
+        let body = render::readme_table(needs);
+        let new = render::replace_block(&readme_old, README_BEGIN, README_END, &body);
+        let state = settle(&readme, &readme_old, new, write)?;
+        out.push(("README.md".to_owned(), state.to_owned()));
+        if !page {
+            return Ok(out);
+        }
+    } else if !page && !write {
+        out.push(("README.md".to_owned(), "no-block".to_owned()));
+        return Ok(out);
+    } else {
+        let state = if render::links_doc(&readme_old) {
+            "current"
+        } else if write {
+            write_text(&readme, &render::append_link(&readme_old))?;
+            "updated"
+        } else {
+            "no-link"
+        };
+        out.push(("README.md".to_owned(), state.to_owned()));
+    }
+    let body = render::doc_table(needs);
+    let state = match doc_old {
+        None => {
+            if let Some(folder) = doc.parent() {
+                std::fs::create_dir_all(folder)?;
+            }
+            write_text(&doc, &render::new_doc(&body))?;
+            "updated"
+        }
+        Some(old) => {
+            let new = render::replace_block(&old, README_BEGIN, README_END, &body)
+                .or_else(|| write.then(|| render::append_doc(&old, &body)));
+            settle(&doc, &old, new, write)?
+        }
+    };
+    out.push((DOC_FILE.to_owned(), state.to_owned()));
+    Ok(out)
+}
+
+/// Render or verify the generated blocks: `(file, state)` with state current, stale, updated, no-block, no-link or
+/// absent.
 ///
 /// # Errors
 ///
@@ -83,13 +181,7 @@ pub fn render(
     setup_check: &str,
     write: bool,
 ) -> std::io::Result<Vec<(String, String)>> {
-    let mut targets: Vec<(PathBuf, &str, &str, String, bool)> = vec![(
-        root.join("README.md"),
-        README_BEGIN,
-        README_END,
-        render::readme_table(needs),
-        true,
-    )];
+    let mut out = render_table(root, needs, write)?;
     let script = if setup_check.is_empty() {
         SETUP_CHECK_FILES
             .iter()
@@ -99,42 +191,17 @@ pub fn render(
         Some(root.join(setup_check)).filter(|path| path.is_file())
     };
     if let Some(script) = script {
-        targets.push((
-            script,
-            SETUP_BEGIN,
-            SETUP_END,
-            render::setup_check_body(needs),
-            false,
-        ));
-    }
-    let mut out = Vec::new();
-    for (path, begin, end, body, required) in targets {
-        let name = posix_name(root, &path);
-        if !path.is_file() {
-            out.push((name, "absent".to_owned()));
-            continue;
-        }
-        let old = read_text(&path)
-            .ok_or_else(|| std::io::Error::other(format!("{name}: not UTF-8 text")))?;
-        let mut new = render::replace_block(&old, begin, end, &body);
-        if new.is_none() && write && required {
-            new = Some(render::append_readme(&old, &body));
-        }
-        let state = match new {
-            None => "no-block",
-            Some(new) if new == old => "current",
-            Some(new) if write => {
-                write_text(&path, &new)?;
-                "updated"
-            }
-            Some(_) => "stale",
-        };
+        let name = posix_name(root, &script);
+        let old = read_generated(&script, &name)?;
+        let body = render::setup_check_body(needs);
+        let new = render::replace_block(&old, SETUP_BEGIN, SETUP_END, &body);
+        let state = settle(&script, &old, new, write)?;
         out.push((name, state.to_owned()));
     }
     Ok(out)
 }
 
-/// What is wrong with the generated blocks: a missing README block, or a stale block.
+/// What is wrong with the generated blocks: a missing README block or link, or a stale block.
 ///
 /// # Errors
 ///
@@ -147,7 +214,15 @@ pub fn generated_problems(root: &Path) -> std::io::Result<Vec<String>> {
     Ok(render(root, &needs, "", false)?
         .into_iter()
         .filter(|(name, state)| (name == "README.md" && state != "current") || state == "stale")
-        .map(|(name, state)| format!("{name}: {state} (run scripts/needs.py render)"))
+        .map(|(name, state)| {
+            // The old command text stays where the fixtures of needs.py cover it.
+            let command = if name == DOC_FILE || state == "no-link" {
+                "needs render"
+            } else {
+                "scripts/needs.py render"
+            };
+            format!("{name}: {state} (run {command})")
+        })
         .collect())
 }
 

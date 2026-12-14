@@ -12,7 +12,7 @@ the commands are in the [README](../README.md).
 | --- | --- | --- | --- |
 | US-1 | learn what is missing on my machine before I start work | developer | built |
 | US-2 | fail a CI job when a required need is missing | CI job | built |
-| US-3 | keep the README needs table current without hand edits | maintainer | built |
+| US-3 | keep the needs table current without hand edits | maintainer | built |
 | US-4 | catch a workflow that installs less than the `ci` needs say | maintainer | built |
 | US-5 | find out what a repo needs, and read it as data | coding agent | built |
 
@@ -52,18 +52,20 @@ proof:
   cmd: needs check --context ci
 ```
 
-## US-3: keep the README needs table current without hand edits
+## US-3: keep the needs table current without hand edits
 
 ```yaml
 schema: 1
 id: US-3
 actor: maintainer
-goal: keep the README needs table current without hand edits
+goal: keep the needs table current without hand edits
 why: so that the table never drifts from needs.yaml
 status: built
 accept:
   - gwt: "Given the table between the `needs:begin` and `needs:end` markers is stale, when I run `needs render --check`, then the exit code is 1; `needs render` rewrites the block and a second run changes nothing."
     test: render_writes_blocks_and_check_detects_staleness
+  - gwt: "Given a README without a needs block, when I run `needs render`, then `docs/needs.md` holds the table with an icon and a word for each kind and level and the README links it; `needs render --check` fails when the link or the table is stale."
+    test: render_writes_a_linked_needs_page
 proof:
   cmd: needs render --check
 ```
