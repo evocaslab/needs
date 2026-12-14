@@ -104,7 +104,8 @@ New code goes into the crates above; IO stays out of `needs-core`. Lints are in 
 
 Known differences from needs.py: the needs table lives in `docs/needs.md` (see Run); the text after `invalid YAML:` comes from another parser; a file that
 is not UTF-8 is reported instead of a traceback; `--version` prints `needs <version>`; usage errors are clap's; version
-digits are ASCII only; `*.toml` pins are read as TOML 1.1; commands that `check` runs get an empty stdin.
+digits are ASCII only; `*.toml` pins are read as TOML 1.1; commands that `check` runs get an empty stdin; the "stale" message says to run `needs render`, not
+`scripts/needs.py render`.
 
 ## Needs
 
