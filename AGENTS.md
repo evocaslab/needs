@@ -55,8 +55,8 @@ This file holds only what is specific to this repo; it wins where the two differ
   `exclude-newer-package` after reading its advisory. Never commit a secret: the gitleaks hook stops it, a real hit
   is rotated. Details: [HQ supply-chain-security](https://github.com/evocaslab/hq/blob/main/practices/supply-chain-security.md).
 - **Needs**: `needs.yaml` states what the repo needs per context (tools, packages, services, display, env names,
-  network); add a new need in the same commit that introduces it, then `just dev-run lint` and `just dev-run render` (the README
-  table between the markers is generated). Never copy a pinned version into it. This repo is the only implementation
+  network); add a new need in the same commit that introduces it, then `just dev-run lint` and `just dev-run render` (the table
+  between the markers in `docs/needs.md` is generated). Never copy a pinned version into it. This repo is the only implementation
   of `needs` (the Rust binary); there is no Python copy. Details: HQ
   [needs-by-context](https://github.com/evocaslab/hq/blob/main/practices/needs-by-context.md).
 - To find HQ practices or backlog items, call the `hq` MCP tools first (`practices_for`, `practices_get`, `practices_search`, `backlog_list`, `backlog_get`; load them with ToolSearch `hq`); fall back to the HQ checkout's files and `just` when the server is not connected. Reasoning: HQ [agent-instructions](https://github.com/evocaslab/hq/blob/main/practices/agent-instructions.md#use-the-mcp-for-practices-and-tasks).
@@ -67,7 +67,7 @@ This file holds only what is specific to this repo; it wins where the two differ
 - Development flow: this repo follows [HQ dev-flow](https://github.com/evocaslab/hq/blob/main/practices/dev-flow.md)
   (kind: library, a CLI published to crates.io and PyPI; release by tag `vX.Y.Z`); its path, with the tiers it lacks,
   is the Atlas model `docs/architecture/dev-flow/`, updated with any change to hooks, workflows or release recipes.
-- T0 commit: the prek commit hooks. T1 push: `just q-gate-bg`, advisory. T2 landing: `just q-check` on the branch
+- T0 commit: the `prek` commit hooks. T1 push: `just q-gate-bg`, advisory. T2 landing: `just q-check` on the branch
   merged with `origin/main`, run by the maintainer's ship command, which updates main. T3 after merge: `ci.yml` on
   `main`. T4 nightly: `nightly.yml` (`just q-check` and `just q-secrets` on `main`). A red T3 or T4 blocks a deploy and
   a release tag, never a landing.

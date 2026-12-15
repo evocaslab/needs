@@ -118,11 +118,11 @@ repos:
         files: ^(needs\.yaml|crates/.*|\.python-version|pyproject\.toml)$
         pass_filenames: false
     -   id: needs-render
-        # The README Needs table is generated from needs.yaml.
+        # The needs table (docs/needs.md) and its README link are generated from needs.yaml.
         name: needs.yaml render is current
         entry: cargo run --locked -q -p evocaslab-needs -- render --check
         language: system
-        files: ^(needs\.yaml|README\.md|crates/.*)$
+        files: ^(needs\.yaml|README\.md|docs/needs\.md|crates/.*)$
         pass_filenames: false
     -   id: backlog
         # Backlog files: frontmatter, known status, id = file name, a title.
@@ -196,3 +196,14 @@ repos:
         files: ^(Cargo\.(toml|lock)|deny\.toml)$
         pass_filenames: false
         stages: [pre-push]
+
+-   repo: local
+    hooks:
+    -   id: dev-flow
+        # The rules of dev-flow.toml and the "Development flow" lines of AGENTS.md (HQ practices/dev-flow.md).
+        name: dev-flow
+        entry: tierline check
+        language: python
+        additional_dependencies: ["evocaslab-tierline==0.3.1"]
+        pass_filenames: false
+        always_run: true
