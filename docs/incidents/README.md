@@ -1,8 +1,8 @@
 # Incidents
 
 Post-incident notes. An incident is user-visible downtime, lost or wrong messages, lost data, or anything that
-needed manual repair. Fix first, then write the note while it is fresh. Reasoning:
-[HQ observability-and-incidents](https://github.com/evocaslab/hq/blob/main/practices/observability-and-incidents.md).
+needed manual repair. Fix first, then write the note while it is fresh. Reasoning: a note written
+while the incident is fresh finds the cause and the missing signal, and keeps the fix from being lost.
 
 - **One file per incident:** `docs/incidents/I-YYMMDD-<slug>.md` (for example `I-261025-bot-silent.md`).
 - Blameless: describe the system and the signals available at the time, never "the agent should have".

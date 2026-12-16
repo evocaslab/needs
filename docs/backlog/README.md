@@ -1,8 +1,7 @@
 # Backlog
 
 Open requests, proposals and to-dos: **one file per item**, so parallel sessions and branches do not conflict
-on a shared table, and an item's status lives next to its request. The general reasoning is in HQ's
-[docs-backlog-changelog](https://github.com/evocaslab/hq/blob/main/practices/docs-backlog-changelog.md).
+on a shared table, and an item's status lives next to its request. The general rule: a backlog item is deleted in the commit that finishes it, so git history is the changelog.
 
 ```bash
 just docs-backlog                  # open items grouped by status
