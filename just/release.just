@@ -17,3 +17,7 @@ release-versions *args:
 [positional-arguments]
 release-dry-run *args:
     scripts/release/dry-run.sh "$@"
+
+# Pre-tag release gate: the full gate (q-check) first, then the three checks above; it never tags
+[group('release')]
+release: q-check release-check release-versions release-dry-run

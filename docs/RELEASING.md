@@ -96,9 +96,7 @@ The workflow uses it only while the secret exists (a repository secret of the sa
 
    ```bash
    git switch main && git pull --ff-only
-   just release-check
-   just release-versions
-   just release-dry-run
+   just release
    ```
 
 3. Tag and push (the tag must equal `v<version>`; the workflow fails otherwise), here for 0.1.2:
