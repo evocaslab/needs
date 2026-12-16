@@ -78,10 +78,10 @@ q-integrity base='':
 q-secrets:
     prek run gitleaks-history --hook-stage manual --all-files
 
-# Run the bulwark (ommascan) public-preset static scan; set BULWARK_RULES to the rules directory (before going public)
+# Run the ommascan public-preset static scan; set OMMASCAN_RULES to the rules directory (before going public)
 [group('quality')]
-q-bulwark:
-    ommascan scan static . --rules "${BULWARK_RULES:?set BULWARK_RULES to the bulwark rules directory}" --preset public --format result
+q-ommascan:
+    ommascan scan static . --rules "${OMMASCAN_RULES:?set OMMASCAN_RULES to the ommascan rules directory}" --preset public --format result
 
 # Run this repo's gate for a background job: output plus a final EXIT=<code> line in the log (start it with run_in_background)
 [group('quality')]
