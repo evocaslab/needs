@@ -81,6 +81,9 @@ fn run_with_timeout(argv: &[&str], timeout: Duration) -> Option<String> {
     // omma:ignore rust-command-dynamic the program is a tool name from the user's own needs.yaml, run with no shell
     let mut child = Command::new(program)
         .args(rest)
+        // A probe must not install: rustup and its proxies would fetch a pinned toolchain, and the kill at the
+        // timeout then leaves it half-written.
+        .env("RUSTUP_AUTO_INSTALL", "0")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
