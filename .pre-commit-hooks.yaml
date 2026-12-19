@@ -1,0 +1,16 @@
+# No `additional_dependencies`: the hooks are built from the checked-out `rev`, so they need no published version.
+# prek only: upstream pre-commit runs `cargo install --path .`, which a virtual workspace refuses.
+- id: needs-lint
+  name: needs.yaml lint
+  description: Check needs.yaml (schema, pins, one-line reasons).
+  entry: needs lint
+  language: rust
+  pass_filenames: false
+  always_run: true
+- id: needs-render
+  name: needs.yaml render is current
+  description: Fail when the table generated from needs.yaml is stale.
+  entry: needs render --check
+  language: rust
+  pass_filenames: false
+  always_run: true
