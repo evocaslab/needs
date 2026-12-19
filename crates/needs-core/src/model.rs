@@ -72,6 +72,30 @@ fn never() -> Regex {
 
 static ENV_NAME: LazyLock<Regex> = LazyLock::new(|| anchored("[A-Z][A-Z0-9_]*"));
 static TOOLSET_VERSION: LazyLock<Regex> = LazyLock::new(|| anchored(r"\d{4}\.\d{1,2}\.\d+"));
+static VERSION_NUMBER: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"[0-9]+(?:\.[0-9]+)*").unwrap_or_else(|_| never()));
+
+fn version_tuple(text: &str) -> Option<Vec<u128>> {
+    let found = VERSION_NUMBER.find(text)?;
+    Some(
+        found
+            .as_str()
+            .split('.')
+            .map(|part| part.parse().unwrap_or(u128::MAX))
+            .collect(),
+    )
+}
+
+/// Whether `installed` is at least `required` (dotted numeric versions, trailing zeros padded).
+#[must_use]
+pub fn version_at_least(installed: &str, required: &str) -> Option<bool> {
+    let mut left = version_tuple(installed)?;
+    let mut right = version_tuple(required)?;
+    let len = left.len().max(right.len());
+    left.resize(len, 0);
+    right.resize(len, 0);
+    Some(left >= right)
+}
 
 /// Python's `str(value)` for a scalar key; `""` when absent, null, a list or a mapping.
 #[must_use]
@@ -447,4 +471,19 @@ pub fn lint_all(
         Vec::new()
     };
     (needs, problems)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn compares_dotted_versions() {
+        assert_eq!(version_at_least("0.2.0", "0.2.0"), Some(true));
+        assert_eq!(version_at_least("0.2.0", "0.2"), Some(true));
+        assert_eq!(version_at_least("0.10.0", "0.2.0"), Some(true));
+        assert_eq!(version_at_least("0.1.2", "0.2.0"), Some(false));
+        assert_eq!(version_at_least("0.2.0", "1.0.0"), Some(false));
+        assert_eq!(version_at_least("0.2.0", "latest"), None);
+    }
 }
