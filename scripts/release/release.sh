@@ -10,7 +10,7 @@
 set -euo pipefail
 
 usage() {
-    sed -n '3,9s/^# \{0,1\}//p' "${0}" >&2
+    sed -n '2,10s/^# \{0,1\}//p' "${0}" >&2
     exit 2
 }
 
@@ -30,6 +30,11 @@ scripts/quality/gate.sh passed
 escaped_version="${version//./\\.}"
 if ! grep -Eq "^## (\[${escaped_version}\]|${escaped_version}([[:space:]]|$))" CHANGELOG.md; then
     echo "release: CHANGELOG.md has no '## ${version}' or '## [${version}]' section" >&2
+    exit 1
+fi
+# dry-run.sh skips the wheel build, with exit 0, when it has no builder: a tag needs that build verified.
+if ! command -v maturin >/dev/null 2>&1 && ! command -v uvx >/dev/null 2>&1; then
+    echo "release: neither maturin nor uvx is on PATH, the wheel build cannot be checked; not tagging" >&2
     exit 1
 fi
 scripts/release/dry-run.sh "${tag}"

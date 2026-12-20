@@ -100,6 +100,10 @@ The workflow uses it only while the secret exists (a repository secret of the sa
    just release-tag 0.1.2
    ```
 
+   `just release-tag <version>` runs `release-check`, `release-versions`, the recorded-pass check, the `CHANGELOG.md`
+   section check and `release-dry-run`, then creates the annotated tag `v<version>` locally. It needs `maturin` or
+   `uvx` on PATH.
+
 3. Push the tag (the maintainer's step; the tag must equal `v<version>`, and the workflow fails otherwise):
 
    ```bash
