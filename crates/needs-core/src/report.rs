@@ -46,6 +46,33 @@ pub fn json(rows: &[Row]) -> String {
     format!("[\n{}\n]", objects.join(",\n"))
 }
 
+fn json_string_array(items: &[String], indent: &str) -> String {
+    if items.is_empty() {
+        return "[]".to_owned();
+    }
+    let lines: Vec<String> = items
+        .iter()
+        .map(|item| format!("{indent}  {}", py::json_string(item)))
+        .collect();
+    format!("[\n{}\n{indent}]", lines.join(",\n"))
+}
+
+/// The `lint` result as JSON: `{"ok": bool, "problems": [...]}`.
+#[must_use]
+pub fn lint_json(problems: &[String]) -> String {
+    let ok = problems.is_empty();
+    let list = json_string_array(problems, "  ");
+    format!("{{\n  \"ok\": {ok},\n  \"problems\": {list}\n}}")
+}
+
+/// The `ci` result as JSON: `{"state": "ok" | "n.a." | "diff", "problems": [...]}`.
+#[must_use]
+pub fn ci_json(state: &str, problems: &[String]) -> String {
+    let state = py::json_string(state);
+    let list = json_string_array(problems, "  ");
+    format!("{{\n  \"state\": {state},\n  \"problems\": {list}\n}}")
+}
+
 /// The text report, one line per element (without line ends).
 #[must_use]
 pub fn text(rows: &[Row], context: &str, part: &str, root: &str) -> Vec<String> {
@@ -75,4 +102,43 @@ pub fn text(rows: &[Row], context: &str, part: &str, root: &str) -> Vec<String> 
         format!("{} needs, {misses} missing", rows.len())
     });
     lines
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lint_json_shapes() {
+        let ok = lint_json(&[]);
+        assert_eq!(ok, "{\n  \"ok\": true,\n  \"problems\": []\n}");
+        let parsed: serde_json::Value = serde_json::from_str(&ok).unwrap();
+        assert_eq!(parsed["ok"], serde_json::json!(true));
+        assert_eq!(parsed["problems"], serde_json::json!([]));
+
+        let bad = lint_json(&["first \"quote\"".to_owned(), "second".to_owned()]);
+        let parsed: serde_json::Value = serde_json::from_str(&bad).unwrap();
+        assert_eq!(parsed["ok"], serde_json::json!(false));
+        assert_eq!(
+            parsed["problems"],
+            serde_json::json!(["first \"quote\"", "second"])
+        );
+    }
+
+    #[test]
+    fn ci_json_shapes() {
+        let ok = ci_json("ok", &[]);
+        let parsed: serde_json::Value = serde_json::from_str(&ok).unwrap();
+        assert_eq!(parsed["state"], serde_json::json!("ok"));
+        assert_eq!(parsed["problems"], serde_json::json!([]));
+
+        let na = ci_json("n.a.", &[]);
+        let parsed: serde_json::Value = serde_json::from_str(&na).unwrap();
+        assert_eq!(parsed["state"], serde_json::json!("n.a."));
+
+        let diff = ci_json("diff", &["missing apt".to_owned()]);
+        let parsed: serde_json::Value = serde_json::from_str(&diff).unwrap();
+        assert_eq!(parsed["state"], serde_json::json!("diff"));
+        assert_eq!(parsed["problems"], serde_json::json!(["missing apt"]));
+    }
 }
