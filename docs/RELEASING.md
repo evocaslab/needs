@@ -92,17 +92,22 @@ The workflow uses it only while the secret exists (a repository secret of the sa
    (same number), run `cargo update -p evocaslab-needs-core -p evocaslab-needs --offline` (refreshes `Cargo.lock`),
    date the entry in `CHANGELOG.md`, add the one in `docs/changelog/`, rewrite `README.registry.md` (`dossier registry
    --write`, the command at the `dossier` hook in `.pre-commit-config.yaml`), land it by the usual flow.
-2. On the landed `main`, with `ci` green:
+2. On the landed `main`, with `ci` green (and a recorded `just q-check` pass for this tree), check and create the local
+   tag, here for 0.1.2:
 
    ```bash
    git switch main && git pull --ff-only
-   just release
+   just q-check
+   just release 0.1.2
    ```
 
-3. Tag and push (the tag must equal `v<version>`; the workflow fails otherwise), here for 0.1.2:
+   `just release <version>` runs `release-check`, `q-passed`, the `CHANGELOG.md` section check and `release-dry-run`
+   (`release-versions`, `cargo publish --dry-run` and the wheel/sdist build), then creates the annotated tag
+   `v<version>` locally.
+
+3. Push the tag (maintainer's step; the tag must equal `v<version>`, the workflow fails otherwise):
 
    ```bash
-   git tag -a v0.1.2 -m "needs v0.1.2"
    git push origin v0.1.2
    ```
 

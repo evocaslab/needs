@@ -18,6 +18,8 @@ release-versions *args:
 release-dry-run *args:
     scripts/release/dry-run.sh "$@"
 
-# Pre-tag release gate: the full gate (q-check) first, then the three checks above; it never tags
+# Check a release (clean main, recorded gate pass, CHANGELOG, dry-run) and create the local v<version> tag
 [group('release')]
-release: q-check release-check release-versions release-dry-run
+[positional-arguments]
+release *args:
+    scripts/release/release.sh "$@"
