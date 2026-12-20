@@ -130,6 +130,11 @@ The workflow uses it only while the secret exists (a repository secret of the sa
 Every job runs on a GitHub-hosted runner (as `ci.yml`); the aarch64 and musl wheels build in Docker containers
 (maturin-action), which those runners provide.
 
+No standalone CLI archives from the shared release kit (`rust-cli-release` of `evocaslab/.github`), so no
+`cargo binstall` line either: in a trial on 2026-12-20 its cross-build from Linux failed for both macOS targets (the zig
+linker segfaulted, `ziglang` 0.14.1 and, for x86_64, 0.15.2; `needs` links `aws-lc-sys`). The wheels on the release carry
+the binary. Try again when `aws-lc-sys` is gone or the kit builds macOS on a macOS runner.
+
 ## Rollback
 
 A published version cannot be replaced. A bad release is yanked (`cargo yank --version X.Y.Z evocaslab-needs`; on PyPI
