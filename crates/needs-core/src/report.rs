@@ -46,6 +46,42 @@ pub fn json(rows: &[Row]) -> String {
     format!("[\n{}\n]", objects.join(",\n"))
 }
 
+fn json_string_array(items: &[String]) -> String {
+    if items.is_empty() {
+        return "[]".to_owned();
+    }
+    let lines: Vec<String> = items
+        .iter()
+        .map(|item| format!("    {}", py::json_string(item)))
+        .collect();
+    format!("[\n{}\n  ]", lines.join(",\n"))
+}
+
+/// The `lint` problems as JSON: `{"ok": bool, "problems": [...]}`.
+#[must_use]
+pub fn lint_json(problems: &[String]) -> String {
+    let ok = problems.is_empty();
+    let list = json_string_array(problems);
+    format!("{{\n  \"ok\": {ok},\n  \"problems\": {list}\n}}")
+}
+
+/// The `ci` result as JSON: `{"status": "ok" | "diff" | "n.a.", "problems": [...]}`.
+///
+/// `problems` is `None` when there is no active workflow (`"n.a."`).
+#[must_use]
+pub fn ci_json(problems: Option<&[String]>) -> String {
+    let (status, items): (&str, &[String]) = match problems {
+        None => ("n.a.", &[]),
+        Some([]) => ("ok", &[]),
+        Some(found) => ("diff", found),
+    };
+    let list = json_string_array(items);
+    format!(
+        "{{\n  \"status\": {},\n  \"problems\": {list}\n}}",
+        py::json_string(status)
+    )
+}
+
 /// The text report, one line per element (without line ends).
 #[must_use]
 pub fn text(rows: &[Row], context: &str, part: &str, root: &str) -> Vec<String> {
@@ -75,4 +111,30 @@ pub fn text(rows: &[Row], context: &str, part: &str, root: &str) -> Vec<String> 
         format!("{} needs, {misses} missing", rows.len())
     });
     lines
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lint_and_ci_json_shapes() {
+        assert_eq!(lint_json(&[]), "{\n  \"ok\": true,\n  \"problems\": []\n}");
+        assert_eq!(
+            lint_json(&["bad \"line\"".to_owned()]),
+            "{\n  \"ok\": false,\n  \"problems\": [\n    \"bad \\\"line\\\"\"\n  ]\n}"
+        );
+        assert_eq!(
+            ci_json(None),
+            "{\n  \"status\": \"n.a.\",\n  \"problems\": []\n}"
+        );
+        assert_eq!(
+            ci_json(Some(&[])),
+            "{\n  \"status\": \"ok\",\n  \"problems\": []\n}"
+        );
+        assert_eq!(
+            ci_json(Some(&["diff 1".to_owned()])),
+            "{\n  \"status\": \"diff\",\n  \"problems\": [\n    \"diff 1\"\n  ]\n}"
+        );
+    }
 }

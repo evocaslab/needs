@@ -1,43 +1,18 @@
 //! `check`: each need of a context on this machine (`needs.py`'s `evaluate` and `check_needs`).
 
 use std::path::{Path, PathBuf};
-use std::sync::LazyLock;
 use std::time::Duration;
 
-use needs_core::model::Need;
+use needs_core::model::{Need, version_tuple};
 use needs_core::pin::split_pin;
 use needs_core::py;
 use needs_core::report::Row;
-use regex::Regex;
 
 use crate::host::Host;
 use crate::repo::read_pin;
 
 const TIMEOUT: Duration = Duration::from_secs(5);
 const DOCKER_TIMEOUT: Duration = Duration::from_secs(3);
-
-static VERSION_NUMBER: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"[0-9]+(?:\.[0-9]+)*").unwrap_or_else(|_| never()));
-
-#[expect(
-    clippy::panic,
-    reason = "the pattern is a constant; a failure is a bug caught by the tests"
-)]
-fn never() -> Regex {
-    panic!("a constant regex failed to compile")
-}
-
-/// The first dotted version in the text (parts past `u128` saturate).
-fn version_tuple(content: &str) -> Option<Vec<u128>> {
-    let found = VERSION_NUMBER.find(content)?;
-    Some(
-        found
-            .as_str()
-            .split('.')
-            .map(|part| part.parse().unwrap_or(u128::MAX))
-            .collect(),
-    )
-}
 
 /// A check's outcome: `Some(true)` ok, `Some(false)` MISS, `None` not applicable.
 enum Outcome {

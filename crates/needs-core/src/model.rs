@@ -72,6 +72,21 @@ fn never() -> Regex {
 
 static ENV_NAME: LazyLock<Regex> = LazyLock::new(|| anchored("[A-Z][A-Z0-9_]*"));
 static TOOLSET_VERSION: LazyLock<Regex> = LazyLock::new(|| anchored(r"\d{4}\.\d{1,2}\.\d+"));
+static VERSION_NUMBER: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"[0-9]+(?:\.[0-9]+)*").unwrap_or_else(|_| never()));
+
+/// The first dotted version in `content` (parts past `u128` saturate).
+#[must_use]
+pub fn version_tuple(content: &str) -> Option<Vec<u128>> {
+    let found = VERSION_NUMBER.find(content)?;
+    Some(
+        found
+            .as_str()
+            .split('.')
+            .map(|part| part.parse().unwrap_or(u128::MAX))
+            .collect(),
+    )
+}
 
 /// Python's `str(value)` for a scalar key; `""` when absent, null, a list or a mapping.
 #[must_use]
@@ -447,4 +462,97 @@ pub fn lint_all(
         Vec::new()
     };
     (needs, problems)
+}
+
+/// Compare two version tuples, treating missing trailing components as zero (`0.2` == `0.2.0`).
+#[must_use]
+pub fn compare_versions(a: &[u128], b: &[u128]) -> std::cmp::Ordering {
+    let len = a.len().max(b.len());
+    for i in 0..len {
+        let lhs = a.get(i).copied().unwrap_or(0);
+        let rhs = b.get(i).copied().unwrap_or(0);
+        match lhs.cmp(&rhs) {
+            std::cmp::Ordering::Equal => {}
+            ord => return ord,
+        }
+    }
+    std::cmp::Ordering::Equal
+}
+
+/// The highest `min` version requested for `needs` itself across `kind: tool, name: needs` entries, if any.
+#[must_use]
+pub fn required_self_version(needs: &[Need]) -> Option<&str> {
+    needs
+        .iter()
+        .filter(|n| n.kind == "tool" && n.name == "needs" && !n.minimum.is_empty())
+        .filter_map(|n| version_tuple(&n.minimum).map(|v| (v, n.minimum.as_str())))
+        .max_by(|(a, _), (b, _)| compare_versions(a, b))
+        .map(|(_, raw)| raw)
+}
+
+/// Outcome of checking the installed `needs` version against `needs.yaml`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SelfVersionStatus {
+    /// No minimum version for `needs` is declared in `needs.yaml`.
+    Unconstrained,
+    /// Installed version meets or exceeds the declared minimum.
+    Ok {
+        /// The minimum version declared in `needs.yaml`.
+        required: String,
+    },
+    /// Installed version is older than the declared minimum.
+    TooOld {
+        /// The minimum version declared in `needs.yaml`.
+        required: String,
+    },
+}
+
+/// Compare `installed` against the highest `min` declared for `kind: tool, name: needs`.
+#[must_use]
+pub fn check_self_version(installed: &str, needs: &[Need]) -> SelfVersionStatus {
+    let Some(required) = required_self_version(needs) else {
+        return SelfVersionStatus::Unconstrained;
+    };
+    match (version_tuple(installed), version_tuple(required)) {
+        (Some(have), Some(want)) if compare_versions(&have, &want).is_lt() => {
+            SelfVersionStatus::TooOld {
+                required: required.to_owned(),
+            }
+        }
+        _ => SelfVersionStatus::Ok {
+            required: required.to_owned(),
+        },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn self_version_comparison() {
+        let mut need = Need {
+            kind: "tool".to_owned(),
+            name: "needs".to_owned(),
+            ..Need::default()
+        };
+        assert_eq!(
+            check_self_version("0.2.0", std::slice::from_ref(&need)),
+            SelfVersionStatus::Unconstrained
+        );
+        need.minimum = "0.2".to_owned();
+        assert_eq!(
+            check_self_version("0.2.0", std::slice::from_ref(&need)),
+            SelfVersionStatus::Ok {
+                required: "0.2".to_owned()
+            }
+        );
+        need.minimum = "0.10.0".to_owned();
+        assert_eq!(
+            check_self_version("0.2.0", &[need]),
+            SelfVersionStatus::TooOld {
+                required: "0.10.0".to_owned()
+            }
+        );
+    }
 }
