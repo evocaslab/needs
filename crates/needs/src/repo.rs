@@ -58,6 +58,18 @@ pub fn lint(root: &Path) -> Vec<String> {
     load_needs(root).1
 }
 
+/// The minimum `needs` version declared by `needs.yaml` (`needs_version`).
+///
+/// # Errors
+///
+/// Returns a message describing why `needs.yaml` or its `needs_version` could not be read.
+pub fn required_version(root: &Path) -> Result<Option<String>, String> {
+    let Some(content) = read_text(&root.join(NEEDS_FILE)) else {
+        return Err(format!("{NEEDS_FILE}: not found in {}", root.display()));
+    };
+    model::required_version(&content)
+}
+
 /// A path relative to the root, with `/` separators (Python's `relative_to(root).as_posix()`).
 fn posix_name(root: &Path, path: &Path) -> String {
     let relative = path.strip_prefix(root).unwrap_or(path);

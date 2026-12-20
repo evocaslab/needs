@@ -72,6 +72,62 @@ fn never() -> Regex {
 
 static ENV_NAME: LazyLock<Regex> = LazyLock::new(|| anchored("[A-Z][A-Z0-9_]*"));
 static TOOLSET_VERSION: LazyLock<Regex> = LazyLock::new(|| anchored(r"\d{4}\.\d{1,2}\.\d+"));
+static NEEDS_VERSION: LazyLock<Regex> = LazyLock::new(|| anchored(r"\d+\.\d+\.\d+"));
+
+/// Parse a dotted numeric version (`0.2.0` -> `[0, 2, 0]`).
+#[must_use]
+pub fn parse_version(text: &str) -> Option<Vec<u128>> {
+    let text = py::strip(text);
+    if text.is_empty() {
+        return None;
+    }
+    text.split('.')
+        .map(|part| {
+            if part.is_empty() || !part.bytes().all(|b| b.is_ascii_digit()) {
+                return None;
+            }
+            part.parse().ok()
+        })
+        .collect()
+}
+
+/// Whether `installed` is at least `required` (comparing dotted numeric versions; `None` if either is invalid).
+#[must_use]
+pub fn version_at_least(installed: &str, required: &str) -> Option<bool> {
+    let mut left = parse_version(installed)?;
+    let mut right = parse_version(required)?;
+    let len = left.len().max(right.len());
+    left.resize(len, 0);
+    right.resize(len, 0);
+    Some(left >= right)
+}
+
+/// The minimum `needs` version declared at the top of `needs.yaml` (`needs_version`).
+///
+/// Returns `Ok(None)` when absent, `Ok(Some(version))` when valid (`X.Y.Z`), or `Err(message)` when the file
+/// cannot be parsed or `needs_version` is not `X.Y.Z`.
+pub fn required_version(content: &str) -> Result<Option<String>, String> {
+    let data =
+        yaml::load(content).map_err(|error| format!("{NEEDS_FILE}: invalid YAML: {error}"))?;
+    let top = match data {
+        Value::Map(top) if !top.is_empty() => top,
+        _ => {
+            return Err(format!(
+                "{NEEDS_FILE}: must be a mapping with `version` and `needs`"
+            ));
+        }
+    };
+    let Some(value) = top.get("needs_version") else {
+        return Ok(None);
+    };
+    let text = value.py_str();
+    if !NEEDS_VERSION.is_match(&text) {
+        return Err(format!(
+            "{NEEDS_FILE}: `needs_version` must be a version X.Y.Z (for example 0.2.0)"
+        ));
+    }
+    Ok(Some(text))
+}
 
 /// Python's `str(value)` for a scalar key; `""` when absent, null, a list or a mapping.
 #[must_use]
@@ -231,6 +287,13 @@ pub fn parse_raw(content: &str) -> (Vec<Mapping>, Vec<String>) {
     {
         problems.push(format!(
             "{NEEDS_FILE}: `toolset` must be a calendar version YYYY.M.N (for example 2026.11.1)"
+        ));
+    }
+    if let Some(required) = top.get("needs_version")
+        && !NEEDS_VERSION.is_match(&required.py_str())
+    {
+        problems.push(format!(
+            "{NEEDS_FILE}: `needs_version` must be a version X.Y.Z (for example 0.2.0)"
         ));
     }
     let Some(items) = top.get("needs").and_then(Value::as_seq) else {
@@ -447,4 +510,36 @@ pub fn lint_all(
         Vec::new()
     };
     (needs, problems)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn version_comparison() {
+        assert_eq!(version_at_least("0.2.0", "0.2.0"), Some(true));
+        assert_eq!(version_at_least("0.2.0", "0.1.2"), Some(true));
+        assert_eq!(version_at_least("0.10.0", "0.2.0"), Some(true));
+        assert_eq!(version_at_least("0.2.0", "0.2"), Some(true));
+        assert_eq!(version_at_least("0.1.2", "0.2.0"), Some(false));
+        assert_eq!(version_at_least("0.2.0", "1.0.0"), Some(false));
+        assert_eq!(version_at_least("0.2.0", "bad"), None);
+    }
+
+    #[test]
+    fn required_version_reads_top_level_key() {
+        assert_eq!(required_version("version: 1\nneeds: []\n"), Ok(None));
+        assert_eq!(
+            required_version("version: 1\nneeds_version: \"0.2.0\"\nneeds: []\n"),
+            Ok(Some("0.2.0".to_owned()))
+        );
+        assert_eq!(
+            required_version("version: 1\nneeds_version: 0.2\nneeds: []\n"),
+            Err(
+                "needs.yaml: `needs_version` must be a version X.Y.Z (for example 0.2.0)"
+                    .to_owned()
+            )
+        );
+    }
 }

@@ -76,3 +76,56 @@ pub fn text(rows: &[Row], context: &str, part: &str, root: &str) -> Vec<String> 
     });
     lines
 }
+
+fn json_string_array(items: &[String]) -> String {
+    if items.is_empty() {
+        return "[]".to_owned();
+    }
+    let lines: Vec<String> = items
+        .iter()
+        .map(|item| format!("    {}", py::json_string(item)))
+        .collect();
+    format!("[\n{}\n  ]", lines.join(",\n"))
+}
+
+/// The `lint` result as JSON (`{"ok": true|false, "problems": [...]}`).
+#[must_use]
+pub fn lint_json(problems: &[String]) -> String {
+    let ok = problems.is_empty();
+    format!(
+        "{{\n  \"ok\": {ok},\n  \"problems\": {}\n}}",
+        json_string_array(problems)
+    )
+}
+
+/// The `ci` result as JSON (`{"status": "ok"|"diff"|"n.a.", "problems": [...]}`).
+#[must_use]
+pub fn ci_json(status: &str, problems: &[String]) -> String {
+    format!(
+        "{{\n  \"status\": {},\n  \"problems\": {}\n}}",
+        py::json_string(status),
+        json_string_array(problems)
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lint_and_ci_json_shapes() {
+        assert_eq!(lint_json(&[]), "{\n  \"ok\": true,\n  \"problems\": []\n}");
+        assert_eq!(
+            lint_json(&["bad \"line\"".to_owned()]),
+            "{\n  \"ok\": false,\n  \"problems\": [\n    \"bad \\\"line\\\"\"\n  ]\n}"
+        );
+        assert_eq!(
+            ci_json("n.a.", &[]),
+            "{\n  \"status\": \"n.a.\",\n  \"problems\": []\n}"
+        );
+        assert_eq!(
+            ci_json("diff", &["one".to_owned()]),
+            "{\n  \"status\": \"diff\",\n  \"problems\": [\n    \"one\"\n  ]\n}"
+        );
+    }
+}

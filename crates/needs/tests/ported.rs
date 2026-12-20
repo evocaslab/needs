@@ -520,10 +520,89 @@ fn cli(args: &[&str]) -> (u8, String) {
 fn agent_help_lists_the_commands() {
     let (code, out) = cli(&["agent-help"]);
     assert_eq!(code, 0);
-    for word in ["check", "lint", "render", "ci", "--json", "2 needs.yaml"] {
+    for word in [
+        "check",
+        "lint [--json]",
+        "render",
+        "ci [--json]",
+        "self-version",
+        "--json",
+        "needs_version",
+        "2 needs.yaml",
+    ] {
         assert!(out.contains(word), "agent-help misses {word}");
     }
     assert!(out.lines().count() < 150);
+}
+
+#[test]
+fn lint_and_ci_json_output() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = repo(dir.path(), GOOD);
+    let root_str = root.to_str().unwrap();
+
+    let (code, out) = cli(&["lint", "--json", "--root", root_str]);
+    assert_eq!(code, 0);
+    assert_eq!(out, "{\n  \"ok\": true,\n  \"problems\": []\n}\n");
+
+    let (code, out) = cli(&["ci", "--json", "--root", root_str]);
+    assert_eq!(code, 0);
+    assert_eq!(out, "{\n  \"status\": \"n.a.\",\n  \"problems\": []\n}\n");
+
+    let workflow_path = dir.path().join(".github").join("workflows").join("ci.yml");
+    write(&workflow_path, WORKFLOW);
+    let (code, out) = cli(&["ci", "--json", "--root", root_str]);
+    assert_eq!(code, 0);
+    assert_eq!(out, "{\n  \"status\": \"ok\",\n  \"problems\": []\n}\n");
+
+    write(&workflow_path, &WORKFLOW.replace("xvfb-run ", ""));
+    let (code, out) = cli(&["ci", "--json", "--root", root_str]);
+    assert_eq!(code, 1);
+    assert!(out.contains("\"status\": \"diff\""));
+    assert!(out.contains("xvfb-run"));
+
+    write(
+        &dir.path().join("needs.yaml"),
+        "version: 1\nneeds: [{kind: nope}]\n",
+    );
+    let (code, out) = cli(&["lint", "--json", "--root", root_str]);
+    assert_eq!(code, 1);
+    assert!(out.contains("\"ok\": false"));
+    assert!(out.contains("`kind` must be one of"));
+    assert_eq!(cli(&["ci", "--json", "--root", root_str]).0, 2);
+}
+
+#[test]
+fn self_version_checks_needs_version() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = repo(dir.path(), GOOD);
+    let root_str = root.to_str().unwrap();
+
+    let (code, out) = cli(&["self-version", "--root", root_str]);
+    assert_eq!(code, 0);
+    assert!(out.contains("no minimum version required"));
+
+    write(
+        &dir.path().join("needs.yaml"),
+        "version: 1\nneeds_version: \"0.1.0\"\nneeds: []\n",
+    );
+    let (code, out) = cli(&["self-version", "--root", root_str]);
+    assert_eq!(code, 0);
+    assert!(out.contains("satisfies required 0.1.0"));
+
+    write(
+        &dir.path().join("needs.yaml"),
+        "version: 1\nneeds_version: \"99.0.0\"\nneeds: []\n",
+    );
+    let (code, out) = cli(&["self-version", "--root", root_str]);
+    assert_eq!(code, 1);
+    assert!(out.contains("older than required 99.0.0"));
+
+    write(
+        &dir.path().join("needs.yaml"),
+        "version: 1\nneeds_version: 0.2\nneeds: []\n",
+    );
+    assert_eq!(cli(&["self-version", "--root", root_str]).0, 2);
 }
 
 #[test]

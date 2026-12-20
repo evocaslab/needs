@@ -18,11 +18,14 @@ tool yourself: tell the user the exact command, or the version they must set.
 
 - `needs check --context <run|develop|test|ci|release>` compares the machine with the context. Add `--json` for one
   machine-readable result. Exit codes: 0 ok, 1 a required need is missing, 2 `needs.yaml` does not lint.
-- `needs lint` validates the file. Exit 0 ok, 1 problems.
+- `needs lint [--json]` validates the file. Exit 0 ok, 1 problems. `--json` prints `{"ok": true|false, "problems": [...]}`.
 - `needs render --check` exits 1 when the needs table (`docs/needs.md`, or a block the README still holds), the
   README link to it or the setup-check block is stale (before 0.2.0 the table was in the README only). Plain `needs render` rewrites
   them, so run it only when the user asked for the update.
-- `needs ci` compares the workflows with the `ci` needs. Exit 0 match, 1 differences, 2 the file does not lint.
+- `needs ci [--json]` compares the workflows with the `ci` needs. Exit 0 match, 1 differences, 2 the file does not lint.
+  `--json` prints `{"status": "ok"|"diff"|"n.a.", "problems": [...]}`.
+- `needs self-version` checks the installed `needs` against `needs_version` in `needs.yaml`. Exit 0 ok (or unset),
+  1 older, 2 unreadable or invalid `needs_version`.
 - Every command takes `--root <dir>` (default: the current folder). `needs --help` lists them.
 - `needs agent-help` prints one short page with the commands, the exit codes and the `--json` shape. `--json` prints an
   array of `{state, name, kind, level, part, detail}` objects. It has no `schema_version` field yet, so stop and tell

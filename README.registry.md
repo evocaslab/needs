@@ -82,9 +82,10 @@ just dev-build                                  # release build: target/release/
 | Command | Exit codes |
 | --- | --- |
 | `check --context <run\|develop\|test\|ci\|release> [--part P] [--network] [--json]` | 0 ok, 1 a required need is missing, 2 needs.yaml does not lint |
-| `lint` | 0 ok, 1 problems |
+| `lint [--json]` | 0 ok, 1 problems |
 | `render [--check] [--setup-check FILE]` | 0 ok, 1 stale or not linked (with `--check`), 2 needs.yaml does not lint |
-| `ci` | 0 match or no workflow, 1 differences, 2 needs.yaml does not lint |
+| `ci [--json]` | 0 match or no workflow, 1 differences, 2 needs.yaml does not lint |
+| `self-version` | 0 ok (or no `needs_version`), 1 installed `needs` is older, 2 needs.yaml unreadable or `needs_version` invalid |
 
 Every command takes `--root` (default: the current folder).
 
