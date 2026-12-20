@@ -116,6 +116,7 @@ just q-golden-bless  # rewrite the .out files of the synthetic cases in tests/go
 just release-check   # on a clean main: the tag equals the `version` in Cargo.toml
 just release-versions [vX.Y.Z]  # Cargo.toml, the needs_core pin, Cargo.lock and the wheel metadata agree (and the tag)
 just release-dry-run [vX.Y.Z]   # cargo publish --dry-run for both crates, wheel and sdist build; publishes nothing
+just release-tag <X.Y.Z>        # checks, recorded gate pass, CHANGELOG section, dry run, local tag vX.Y.Z; never pushes
 ```
 
 Tests: `crates/needs/tests/ported.rs` holds every case of HQ's `test_needs.py`; `crates/needs/tests/golden.rs`
