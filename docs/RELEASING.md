@@ -92,20 +92,19 @@ The workflow uses it only while the secret exists (a repository secret of the sa
    (same number), run `cargo update -p evocaslab-needs-core -p evocaslab-needs --offline` (refreshes `Cargo.lock`),
    date the entry in `CHANGELOG.md`, add the one in `docs/changelog/`, rewrite `README.registry.md` (`dossier registry
    --write`, the command at the `dossier` hook in `.pre-commit-config.yaml`), land it by the usual flow.
-2. On the landed `main`, with `ci` green (and a recorded `just q-check` pass for this tree), check and create the local
-   tag, here for 0.1.2:
+2. On the landed `main`, with `ci` green, run the checks, dry run and create the local annotated tag (here for 0.1.2;
+   needs a recorded `just q-check` pass, or run `just release` first):
 
    ```bash
    git switch main && git pull --ff-only
-   just q-check
-   just release 0.1.2
+   just release-tag 0.1.2
    ```
 
-   `just release <version>` runs `release-check`, `q-passed`, the `CHANGELOG.md` section check and `release-dry-run`
-   (`release-versions`, `cargo publish --dry-run` and the wheel/sdist build), then creates the annotated tag
-   `v<version>` locally.
+   `just release-tag <version>` runs `release-check`, `release-versions`, the recorded-pass check, the `CHANGELOG.md`
+   section check and `release-dry-run`, then creates the annotated tag `v<version>` locally. It needs `maturin` or
+   `uvx` on PATH.
 
-3. Push the tag (maintainer's step; the tag must equal `v<version>`, the workflow fails otherwise):
+3. Push the tag (the maintainer's step; the tag must equal `v<version>`, and the workflow fails otherwise):
 
    ```bash
    git push origin v0.1.2

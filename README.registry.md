@@ -82,9 +82,10 @@ just dev-build                                  # release build: target/release/
 | Command | Exit codes |
 | --- | --- |
 | `check --context <run\|develop\|test\|ci\|release> [--part P] [--network] [--json]` | 0 ok, 1 a required need is missing, 2 needs.yaml does not lint |
-| `lint` | 0 ok, 1 problems |
+| `lint [--json]` | 0 ok, 1 problems |
 | `render [--check] [--setup-check FILE]` | 0 ok, 1 stale or not linked (with `--check`), 2 needs.yaml does not lint |
-| `ci` | 0 match or no workflow, 1 differences, 2 needs.yaml does not lint |
+| `ci [--json]` | 0 match or no workflow, 1 differences, 2 needs.yaml does not lint |
+| `self-check` | 0 ok, 1 installed `needs` is older than `needs.yaml` asks for, 2 needs.yaml does not lint |
 
 Every command takes `--root` (default: the current folder).
 
@@ -116,6 +117,7 @@ just q-golden-bless  # rewrite the .out files of the synthetic cases in tests/go
 just release-check   # on a clean main: the tag equals the `version` in Cargo.toml
 just release-versions [vX.Y.Z]  # Cargo.toml, the needs_core pin, Cargo.lock and the wheel metadata agree (and the tag)
 just release-dry-run [vX.Y.Z]   # cargo publish --dry-run for both crates, wheel and sdist build; publishes nothing
+just release-tag <X.Y.Z>        # checks, recorded gate pass, CHANGELOG section, dry run, local tag vX.Y.Z; never pushes
 ```
 
 Tests: `crates/needs/tests/ported.rs` holds every case of HQ's `test_needs.py`; `crates/needs/tests/golden.rs`
