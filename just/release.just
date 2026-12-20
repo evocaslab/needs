@@ -21,3 +21,9 @@ release-dry-run *args:
 # Pre-tag release gate: the full gate (q-check) first, then the three checks above; it never tags
 [group('release')]
 release: q-check release-check release-versions release-dry-run
+
+# Check, verify recorded gate pass and CHANGELOG section, dry-run, then create local tag v<version>; never pushes
+[group('release')]
+[positional-arguments]
+release-tag *args:
+    scripts/release/release.sh "$@"
