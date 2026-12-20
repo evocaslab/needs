@@ -25,6 +25,34 @@ output and exit codes.
 
 Package `evocaslab-needs` (the binary is `needs`), library `evocaslab-needs-core`.
 
+## In plain words
+
+Every software project depends on things outside its code — command-line tools, background services, environment
+variables, or network access — and those requirements differ depending on whether you want to run, develop, test,
+build in CI, or release it. `needs` puts all of those requirements into one `needs.yaml` file so you can check
+whether your machine is ready before hitting cryptic errors halfway through a build. Run `needs check --context develop`
+and it checks each item for that job, reporting what is missing and how to fix it; it can also render a readable
+table for your docs and compare your CI workflows against your `ci` list. It is built for maintainers,
+contributors, and AI coding agents who want a single, checkable setup list instead of scattered instructions.
+
+For example, a project's `needs.yaml` declares what it expects, and `needs` checks it on your machine:
+
+```yaml
+version: 1
+needs:
+  - kind: tool
+    name: git
+    contexts: [develop, release]
+    level: required
+    why: version control and worktrees
+    check: command
+    fix: install git
+```
+
+```bash
+needs check --context develop
+```
+
 ## Install
 
 Published from 0.1.2 on to crates.io and PyPI (a `v*` tag releases: [docs/RELEASING.md](https://github.com/evocaslab/needs/blob/v0.2.0/docs/RELEASING.md)); to build
