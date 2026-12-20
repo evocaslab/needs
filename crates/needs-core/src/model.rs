@@ -75,7 +75,9 @@ static TOOLSET_VERSION: LazyLock<Regex> = LazyLock::new(|| anchored(r"\d{4}\.\d{
 static VERSION_NUMBER: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"[0-9]+(?:\.[0-9]+)*").unwrap_or_else(|_| never()));
 
-fn version_tuple(text: &str) -> Option<Vec<u128>> {
+/// The first dotted version in the text (parts past `u128` saturate).
+#[must_use]
+pub fn version_tuple(text: &str) -> Option<Vec<u128>> {
     let found = VERSION_NUMBER.find(text)?;
     Some(
         found
