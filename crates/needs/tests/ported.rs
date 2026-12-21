@@ -403,6 +403,9 @@ fn render_keeps_the_text_of_a_hand_written_needs_page() {
 fn render_writes_blocks_and_check_detects_staleness() {
     let dir = tempfile::tempdir().unwrap();
     let root = repo(dir.path(), GOOD);
+    // Before any generated block or table exists, the check reports problems.
+    write(&root.join("README.md"), "# Repo\n");
+    assert_ne!(generated_problems(&root).unwrap(), Vec::<String>::new());
     // A README that holds the block itself keeps its table there.
     write(
         &root.join("README.md"),
