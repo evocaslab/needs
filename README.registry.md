@@ -143,7 +143,8 @@ What it takes to run and work on this repo: [docs/needs.md](https://github.com/e
 
 ## License
 
-`MIT OR Apache-2.0`, at your option: [LICENSE](https://github.com/evocaslab/needs/blob/v0.2.0/LICENSE),
+Code, schemas and examples: `MIT OR Apache-2.0`, at your option: [LICENSE](https://github.com/evocaslab/needs/blob/v0.2.0/LICENSE),
 [LICENSE-MIT](https://github.com/evocaslab/needs/blob/v0.2.0/LICENSE-MIT),
 [LICENSE-APACHE](https://github.com/evocaslab/needs/blob/v0.2.0/LICENSE-APACHE).
-The name and the logo are not licensed.
+Documentation: CC BY 4.0. The name and the logo are not licensed; see `TRADEMARKS.md`. The Inter fonts in
+`brand/fonts/` keep their own licence (OFL-1.1). Per file: `REUSE.toml`. Contributions: `CONTRIBUTING.md`.
