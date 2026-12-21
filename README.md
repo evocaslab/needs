@@ -142,7 +142,8 @@ What it takes to run and work on this repo: [docs/needs.md](docs/needs.md), gene
 
 ## License
 
-`MIT OR Apache-2.0`, at your option: [LICENSE](LICENSE),
+Code, schemas and examples: `MIT OR Apache-2.0`, at your option: [LICENSE](LICENSE),
 [LICENSE-MIT](LICENSE-MIT),
 [LICENSE-APACHE](LICENSE-APACHE).
-The name and the logo are not licensed.
+Documentation: CC BY 4.0. The name and the logo are not licensed; see `TRADEMARKS.md`. The Inter fonts in
+`brand/fonts/` keep their own licence (OFL-1.1). Per file: `REUSE.toml`. Contributions: `CONTRIBUTING.md`.
