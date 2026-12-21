@@ -1,5 +1,6 @@
 {
   "generator": "brandforge",
+  "version": "0.2.0",
   "files": [
     {
       "path": "generated/REUSE.snippet.toml",
@@ -33,8 +34,13 @@
     },
     {
       "path": "generated/lockup-dark.svg",
-      "bytes": 607,
-      "sha256": "ff823b60b7b843d5b90e87ae51560d879f82fd604aca53d0001825b45e248f9c"
+      "bytes": 12795,
+      "sha256": "2cb4388714f9801645ad5c6dfeb07fa45d2dd52808ec7aadeb4b803db28982d5"
+    },
+    {
+      "path": "generated/lockup.svg",
+      "bytes": 12795,
+      "sha256": "26c92b00e993165f4cbe3ae6b292e9a76892663ea13d42455d5c7659104d4cb8"
     },
     {
       "path": "generated/mark-dark.svg",
