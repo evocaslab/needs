@@ -65,8 +65,7 @@ This file holds only what is specific to this repo; it wins where the two differ
   [practices/agent-instructions.md](https://github.com/evocaslab/hq/blob/main/practices/agent-instructions.md).
 - Licences (`REUSE.toml`, checked by the `reuse` hook): code `MIT OR Apache-2.0`, documentation CC BY 4.0, name and
   artwork all rights reserved (`TRADEMARKS.md`); a third-party file gets its own holder and licence there. Outside
-  commits are signed off (`CONTRIBUTING.md`). Reasons:
-  [HQ licensing](https://github.com/evocaslab/hq/blob/main/practices/licensing.md).
+  commits are signed off (`CONTRIBUTING.md`).
 - Conformance: edit-rule-present, dev-flow
 - Development flow: this repo follows [HQ dev-flow](https://github.com/evocaslab/hq/blob/main/practices/dev-flow.md)
   (kind: library, a CLI published to crates.io and PyPI; release by tag `vX.Y.Z`); its path, with the tiers it lacks,
