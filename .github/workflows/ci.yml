@@ -58,6 +58,6 @@ jobs:
         with:
           persist-credentials: false
       # The README top block is generated from dossier.yaml; drift fails here.
-      - uses: evocaslab/dossier@384b9c48eb894b015a0b5bd7184aa82a6aae92b0 # v0.2.0
+      - uses: evocaslab/dossier@4c586b3404e4a440ac471e948def53f5fd0df7ae # v0.3.0
         with:
           mode: masthead-check
