@@ -45,7 +45,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
           tool: cargo-deny
       - run: cargo deny check
@@ -58,6 +58,6 @@ jobs:
         with:
           persist-credentials: false
       # The README top block is generated from dossier.yaml; drift fails here.
-      - uses: evocaslab/dossier@384b9c48eb894b015a0b5bd7184aa82a6aae92b0 # v0.2.0
+      - uses: evocaslab/dossier@4c586b3404e4a440ac471e948def53f5fd0df7ae # v0.3.0
         with:
           mode: masthead-check
