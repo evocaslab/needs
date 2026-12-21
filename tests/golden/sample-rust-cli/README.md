@@ -9,7 +9,7 @@ Synthetic fixture: invented for the golden test, not a copy of any repository.
 | --- | --- | --- | --- |
 | `git` (tool) | develop, ci, release | required | version control |
 | `cargo` (tool) | develop, test, ci, release | required | builds the sample binary |
-| `libssl-dev,pkg-config,libsample-dev` (package) | develop, ci [linux] | required | TLS headers for the build |
-| `registry.example.com,downloads.example.org` (network) | develop, ci | required | dependency downloads |
+| `libssl-dev, pkg-config, libsample-dev` (package) | develop, ci [linux] | required | TLS headers for the build |
+| `registry.example.com, downloads.example.org` (network) | develop, ci | required | dependency downloads |
 | `SAMPLE_TOKEN` (env) | release | required | publishing the release |
 <!-- needs:end -->

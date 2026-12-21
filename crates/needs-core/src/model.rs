@@ -209,14 +209,24 @@ impl Need {
     /// A short name: the name, else the packages, hosts or variables, else the kind.
     #[must_use]
     pub fn label(&self) -> String {
+        self.joined_label(",")
+    }
+
+    /// The label for a table cell: lists are joined with ", " so a long list wraps.
+    #[must_use]
+    pub fn display_label(&self) -> String {
+        self.joined_label(", ")
+    }
+
+    fn joined_label(&self, separator: &str) -> String {
         let packages = [&self.apt, &self.brew, &self.dnf]
             .into_iter()
             .find(|list| !list.is_empty());
         let candidates = [
             self.name.clone(),
-            packages.map_or_else(String::new, |list| list.join(",")),
-            self.hosts.join(","),
-            self.names.join(","),
+            packages.map_or_else(String::new, |list| list.join(separator)),
+            self.hosts.join(separator),
+            self.names.join(separator),
         ];
         candidates
             .into_iter()
@@ -487,5 +497,16 @@ mod tests {
         assert_eq!(version_at_least("0.1.2", "0.2.0"), Some(false));
         assert_eq!(version_at_least("0.2.0", "1.0.0"), Some(false));
         assert_eq!(version_at_least("0.2.0", "latest"), None);
+    }
+
+    #[test]
+    fn display_label_spaces_lists_and_label_does_not() {
+        let need = Need {
+            kind: "network".to_owned(),
+            hosts: vec!["a.example".to_owned(), "b.example".to_owned()],
+            ..Need::default()
+        };
+        assert_eq!(need.label(), "a.example,b.example");
+        assert_eq!(need.display_label(), "a.example, b.example");
     }
 }
