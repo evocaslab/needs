@@ -19,5 +19,5 @@ Check this machine: `uvx --from evocaslab-needs needs check --context develop`.
 | `cargo` | 🔧 tool | ❗ required | develop, test, ci, release | builds and checks the Rust workspace |
 | `cargo-nextest` | 🔧 tool | ❗ required | develop, test, ci | runs the Rust tests (just q-test) |
 | `cargo-deny` | 🔧 tool | ❗ required | develop, ci, release | advisories, licenses, bans and sources of the Rust dependencies (just q-deny) |
-| `pypi.org,files.pythonhosted.org,github.com,index.crates.io,static.crates.io` | 🌐 network | ❗ required | develop, test, release | uv sync, cargo fetch, the hook repos and the cargo-deny advisory database are fetched on first use |
+| `pypi.org, files.pythonhosted.org, github.com, index.crates.io, static.crates.io` | 🌐 network | ❗ required | develop, test, release | uv sync, cargo fetch, the hook repos and the cargo-deny advisory database are fetched on first use |
 <!-- needs:end -->
