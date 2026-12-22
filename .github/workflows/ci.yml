@@ -37,6 +37,22 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
+      # The Python stages of `just q-check` (scripts/ and tests/), on one OS. They sit in this job because its
+      # check is required on `main`, so Python cannot land ungated.
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        if: runner.os == 'Linux'
+        with:
+          enable-cache: false
+      - name: python checks
+        if: runner.os == 'Linux'
+        run: |
+          uv sync --locked
+          uv run ruff format --check .
+          uv run ruff check --no-fix .
+          uv run --script scripts/quality/check_type_hatches.py
+          uv run --script scripts/docs/check_architecture.py
+          uv run basedpyright
+          uv run pytest --numprocesses auto
 
   deny:
     runs-on: ubuntu-latest
@@ -45,7 +61,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+      - uses: taiki-e/install-action@796b71f44efba433c90f3fb578eeb2fc2e0c364c # v2.91.2
         with:
           tool: cargo-deny
       - run: cargo deny check
@@ -58,6 +74,6 @@ jobs:
         with:
           persist-credentials: false
       # The README top block is generated from dossier.yaml; drift fails here.
-      - uses: evocaslab/dossier@384b9c48eb894b015a0b5bd7184aa82a6aae92b0 # v0.2.0
+      - uses: evocaslab/dossier@4c586b3404e4a440ac471e948def53f5fd0df7ae # v0.3.0
         with:
           mode: masthead-check

@@ -41,16 +41,16 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
-      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+      - uses: taiki-e/install-action@796b71f44efba433c90f3fb578eeb2fc2e0c364c # v2.91.2
         with:
           tool: cargo-deny
       - run: cargo deny check
       - name: Dry run of both crates, as publish-crates calls them
         run: cargo publish --dry-run --locked -p evocaslab-needs-core -p evocaslab-needs
       # The links in README.registry.md name this tag: each one of this repository must answer before anything is
-      # published. dossier v0.2.0, pinned by commit.
+      # published. dossier v0.3.0, pinned by commit.
       - run: >-
-          pipx run --spec git+https://github.com/evocaslab/dossier@384b9c48eb894b015a0b5bd7184aa82a6aae92b0
+          pipx run --spec git+https://github.com/evocaslab/dossier@4c586b3404e4a440ac471e948def53f5fd0df7ae
           dossier registry --live
 
   wheels:
