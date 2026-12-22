@@ -102,7 +102,7 @@ repos:
     # README.registry.md (the readme of the crates and the wheel) is current, and no published readme has a relative
     # link. Pinned by the commit of the release tag. After a README or version change:
     # `uvx --from git+https://github.com/evocaslab/dossier@<this rev> dossier registry --write`.
-    rev: 4c586b3404e4a440ac471e948def53f5fd0df7ae # v0.3.0
+    rev: 5973e4261d9111ed0c46fdd5fa2c02802920d339 # archive/superseded/dependabot-github_actions-astral-sh-setup-uv-10.4.0
     hooks:
     -   id: dossier
         args: [registry]
