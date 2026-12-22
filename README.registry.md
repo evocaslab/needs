@@ -25,6 +25,9 @@ output and exit codes.
 
 Package `evocaslab-needs` (the binary is `needs`), library `evocaslab-needs-core`.
 
+Status: beta. Before 1.0 a minor release may change behaviour (see [CHANGELOG.md](https://github.com/evocaslab/needs/blob/v0.2.0/CHANGELOG.md)). Why this tool:
+[WHY.md](https://github.com/evocaslab/needs/blob/v0.2.0/WHY.md). How it is built: [ARCHITECTURE.md](https://github.com/evocaslab/needs/blob/v0.2.0/ARCHITECTURE.md).
+
 ## In plain words
 
 Every software project depends on things outside its code — command-line tools, background services, environment
@@ -67,6 +70,15 @@ uvx --from evocaslab-needs needs check --context develop   # run once without in
 The package name is `evocaslab-needs`, the command is `needs` (hence `--from` for `uvx`). Each release also lists the
 wheels, the sdist and `SHA256SUMS` on its GitHub release page; verify a download with
 `gh attestation verify <file> --repo evocaslab/needs`.
+
+## Quick start
+
+In a repo that has a `needs.yaml` (see the example above):
+
+```bash
+needs lint                      # is the file valid?
+needs check --context develop   # what is missing on this machine for development?
+```
 
 ## Run
 
@@ -141,9 +153,20 @@ digits are ASCII only; `*.toml` pins are read as TOML 1.1; commands that `check`
 
 What it takes to run and work on this repo: [docs/needs.md](https://github.com/evocaslab/needs/blob/v0.2.0/docs/needs.md), generated from `needs.yaml`.
 
+## How this is built
+
+Most of this code and documentation is written by AI coding agents (Claude Code and others) under the maintainer's
+direction. Changes pass the repository's automated checks before they land: tests, lints and a dependency check
+(`just q-check`), and a secret scan. Not every line is reviewed by a person. The working rules are in
+[AGENTS.md](https://github.com/evocaslab/needs/blob/v0.2.0/AGENTS.md).
+
+## Security
+
+Report a vulnerability privately, never in a public issue: see the
+[security policy](https://github.com/evocaslab/.github/blob/main/SECURITY.md).
+
 ## License
 
-`MIT OR Apache-2.0`, at your option: [LICENSE](https://github.com/evocaslab/needs/blob/v0.2.0/LICENSE),
-[LICENSE-MIT](https://github.com/evocaslab/needs/blob/v0.2.0/LICENSE-MIT),
-[LICENSE-APACHE](https://github.com/evocaslab/needs/blob/v0.2.0/LICENSE-APACHE).
-The name and the logo are not licensed.
+Code and examples: `MIT OR Apache-2.0`, at your option: [LICENSE](https://github.com/evocaslab/needs/blob/v0.2.0/LICENSE), [LICENSE-MIT](https://github.com/evocaslab/needs/blob/v0.2.0/LICENSE-MIT),
+[LICENSE-APACHE](https://github.com/evocaslab/needs/blob/v0.2.0/LICENSE-APACHE). Documentation: CC BY 4.0. The name and the logo are not licensed; see
+[TRADEMARKS.md](https://github.com/evocaslab/needs/blob/v0.2.0/TRADEMARKS.md). Contributions: [CONTRIBUTING.md](https://github.com/evocaslab/needs/blob/v0.2.0/CONTRIBUTING.md).
