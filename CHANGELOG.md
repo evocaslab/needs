@@ -2,6 +2,11 @@
 
 All notable changes. Versions follow semver. Per-branch notes are in [docs/changelog/](docs/changelog/).
 
+## Unreleased
+
+- Changed: `needs render` joins the lists in the Need cell (hosts, packages, names) with ", ", so a long list wraps
+  instead of needing a horizontal scrollbar. Re-run `needs render` to refresh a repo's table.
+
 ## 0.2.0 - 2026-12-14
 
 - Changed: `needs render` writes the table to `docs/needs.md`, with an icon and a word for each kind and level, and

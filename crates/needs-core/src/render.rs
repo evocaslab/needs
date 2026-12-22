@@ -44,7 +44,7 @@ pub fn readme_table(needs: &[Need]) -> String {
         "| --- | --- | --- | --- |".to_owned(),
     ];
     for need in needs {
-        let name = format!("`{}` ({})", cell(&need.label()), need.kind);
+        let name = format!("`{}` ({})", cell(&need.display_label()), need.kind);
         lines.push(format!(
             "| {name} | {} | {} | {} |",
             contexts(need),
@@ -152,7 +152,7 @@ pub fn doc_table(needs: &[Need]) -> String {
         };
         lines.push(format!(
             "| `{}` | {} {} | {level_icon} {} | {} | {} |",
-            cell(&need.label()),
+            cell(&need.display_label()),
             kind_icon(&need.kind),
             need.kind,
             need.level,

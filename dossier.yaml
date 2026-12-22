@@ -6,9 +6,9 @@ parts:
   identity:
     present: [brand/brand.yaml, docs/brand.md]
   purpose:
-    present: [README.md]
+    present: [README.md, WHY.md]
   reasoning:
-    present: [docs/decisions/]
+    present: [WHY.md, docs/decisions/]
   design:
     present: [ARCHITECTURE.md, docs/user-stories.md]
   contract:
@@ -16,7 +16,7 @@ parts:
   trust:
     present: [LICENSE]
   help:
-    present: [README.md, docs/RELEASING.md]
+    present: [README.md, CONTRIBUTING.md, docs/RELEASING.md]
   agents:
     present: [AGENTS.md, skills/needs/SKILL.md]
 # A crate boundary: the library crate never depends on the CLI crate.
