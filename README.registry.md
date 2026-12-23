@@ -5,8 +5,8 @@
 
 <p align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/evocaslab/needs/v0.2.0/brand/generated/lockup-dark.svg">
-  <img src="https://raw.githubusercontent.com/evocaslab/needs/v0.2.0/brand/logo-full.svg" alt="needs: what a repo needs, written down and checked" height="100">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/evocaslab/needs/v0.3.0/brand/generated/lockup-dark.svg">
+  <img src="https://raw.githubusercontent.com/evocaslab/needs/v0.3.0/brand/logo-full.svg" alt="needs: what a repo needs, written down and checked" height="100">
 </picture>
 </p>
 
@@ -14,7 +14,7 @@
 
 [![CI](https://github.com/evocaslab/needs/actions/workflows/ci.yml/badge.svg)](https://github.com/evocaslab/needs/actions/workflows/ci.yml) [![crates](https://img.shields.io/crates/v/evocaslab-needs)](https://crates.io/crates/evocaslab-needs)
 
-[Needs](https://github.com/evocaslab/needs/blob/v0.2.0/docs/needs.md) · [Changelog](https://github.com/evocaslab/needs/blob/v0.2.0/CHANGELOG.md) · [Releasing](https://github.com/evocaslab/needs/blob/v0.2.0/docs/RELEASING.md)
+[Needs](https://github.com/evocaslab/needs/blob/v0.3.0/docs/needs.md) · [Changelog](https://github.com/evocaslab/needs/blob/v0.3.0/CHANGELOG.md) · [Releasing](https://github.com/evocaslab/needs/blob/v0.3.0/docs/RELEASING.md)
 
 <!-- dossier:masthead:end -->
 
@@ -24,6 +24,9 @@ workflows with the `ci` needs. It is the Rust port of HQ's `scripts/repos/needs.
 output and exit codes.
 
 Package `evocaslab-needs` (the binary is `needs`), library `evocaslab-needs-core`.
+
+Status: beta. Before 1.0 a minor release may change behaviour (see [CHANGELOG.md](https://github.com/evocaslab/needs/blob/v0.3.0/CHANGELOG.md)). Why this tool:
+[WHY.md](https://github.com/evocaslab/needs/blob/v0.3.0/WHY.md). How it is built: [ARCHITECTURE.md](https://github.com/evocaslab/needs/blob/v0.3.0/ARCHITECTURE.md).
 
 ## In plain words
 
@@ -55,7 +58,7 @@ needs check --context develop
 
 ## Install
 
-Published from 0.1.2 on to crates.io and PyPI (a `v*` tag releases: [docs/RELEASING.md](https://github.com/evocaslab/needs/blob/v0.2.0/docs/RELEASING.md)); to build
+Published from 0.1.2 on to crates.io and PyPI (a `v*` tag releases: [docs/RELEASING.md](https://github.com/evocaslab/needs/blob/v0.3.0/docs/RELEASING.md)); to build
 from source use `just dev-build`.
 
 ```bash
@@ -67,6 +70,15 @@ uvx --from evocaslab-needs needs check --context develop   # run once without in
 The package name is `evocaslab-needs`, the command is `needs` (hence `--from` for `uvx`). Each release also lists the
 wheels, the sdist and `SHA256SUMS` on its GitHub release page; verify a download with
 `gh attestation verify <file> --repo evocaslab/needs`.
+
+## Quick start
+
+In a repo that has a `needs.yaml` (see the example above):
+
+```bash
+needs lint                      # is the file valid?
+needs check --context develop   # what is missing on this machine for development?
+```
 
 ## Run
 
@@ -97,7 +109,7 @@ holds the `needs:begin` block keeps its table there; to move it, delete the sect
 
 A coding agent can read what a repo needs and check the machine with `needs check --context develop --json`; the
 exit codes are in the table above; `needs agent-help` prints them with the JSON shape on one page. The skill
-[`skills/needs/SKILL.md`](https://github.com/evocaslab/needs/blob/v0.2.0/skills/needs/SKILL.md) tells an agent how to use the commands (it needs `needs` 0.1.2 or
+[`skills/needs/SKILL.md`](https://github.com/evocaslab/needs/blob/v0.3.0/skills/needs/SKILL.md) tells an agent how to use the commands (it needs `needs` 0.1.2 or
 newer on `PATH`):
 
 ```bash
@@ -139,12 +151,22 @@ digits are ASCII only; `*.toml` pins are read as TOML 1.1; commands that `check`
 
 ## Needs
 
-What it takes to run and work on this repo: [docs/needs.md](https://github.com/evocaslab/needs/blob/v0.2.0/docs/needs.md), generated from `needs.yaml`.
+What it takes to run and work on this repo: [docs/needs.md](https://github.com/evocaslab/needs/blob/v0.3.0/docs/needs.md), generated from `needs.yaml`.
+
+## How this is built
+
+Most of this code and documentation is written by AI coding agents (Claude Code and others) under the maintainer's
+direction. Changes pass the repository's automated checks before they land: tests, lints and a dependency check
+(`just q-check`), and a secret scan. Not every line is reviewed by a person. The working rules are in
+[AGENTS.md](https://github.com/evocaslab/needs/blob/v0.3.0/AGENTS.md).
+
+## Security
+
+Report a vulnerability privately, never in a public issue: see the
+[security policy](https://github.com/evocaslab/.github/blob/main/SECURITY.md).
 
 ## License
 
-Code, schemas and examples: `MIT OR Apache-2.0`, at your option: [LICENSE](https://github.com/evocaslab/needs/blob/v0.2.0/LICENSE),
-[LICENSE-MIT](https://github.com/evocaslab/needs/blob/v0.2.0/LICENSE-MIT),
-[LICENSE-APACHE](https://github.com/evocaslab/needs/blob/v0.2.0/LICENSE-APACHE).
-Documentation: CC BY 4.0. The name and the logo are not licensed; see `TRADEMARKS.md`. The Inter fonts in
-`brand/fonts/` keep their own licence (OFL-1.1). Per file: `REUSE.toml`. Contributions: `CONTRIBUTING.md`.
+Code and examples: `MIT OR Apache-2.0`, at your option: [LICENSE](https://github.com/evocaslab/needs/blob/v0.3.0/LICENSE), [LICENSE-MIT](https://github.com/evocaslab/needs/blob/v0.3.0/LICENSE-MIT),
+[LICENSE-APACHE](https://github.com/evocaslab/needs/blob/v0.3.0/LICENSE-APACHE). Documentation: CC BY 4.0. The name and the logo are not licensed; see
+[TRADEMARKS.md](https://github.com/evocaslab/needs/blob/v0.3.0/TRADEMARKS.md). Contributions: [CONTRIBUTING.md](https://github.com/evocaslab/needs/blob/v0.3.0/CONTRIBUTING.md).

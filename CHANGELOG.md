@@ -2,6 +2,17 @@
 
 All notable changes. Versions follow semver. Per-branch notes are in [docs/changelog/](docs/changelog/).
 
+## Unreleased
+
+## 0.3.0 - 2026-12-22
+
+- Fixed: `needs check` runs its probes with `RUSTUP_AUTO_INSTALL=0`, so a check never starts a toolchain install.
+- Fixed: the stale-table message says to run `needs render`.
+- Added: `--json` for `needs lint` and `needs ci`, and a check of the version of `needs` itself.
+- Added: the repository ships the `needs-lint` and `needs-render` prek hooks.
+- Changed: `needs render` joins the lists in the Need cell (hosts, packages, names) with ", ", so a long list wraps
+  instead of needing a horizontal scrollbar. Re-run `needs render` to refresh a repo's table.
+
 ## 0.2.0 - 2026-12-14
 
 - Changed: `needs render` writes the table to `docs/needs.md`, with an icon and a word for each kind and level, and

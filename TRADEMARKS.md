@@ -1,13 +1,12 @@
 # Name and logo
 
-"needs" and the needs mark are trademarks of EvoCASLab. The licences of this repository (MIT, Apache-2.0, CC BY 4.0)
-do not grant any right to use them. The artwork is all rights reserved
-(`LICENSES/LicenseRef-All-Rights-Reserved.txt`).
+"needs" (as used for this project, with the logo) and the needs logo are trademarks of EvoCASLab. The licences of
+this repository (MIT, Apache-2.0, CC BY 4.0) do not grant any right to use them.
 
 **You may, without asking:**
 
-- use the name in text to refer to the project truthfully: "uses needs", "made with needs", "compatible with needs",
-  "a plugin for needs", in articles, talks, docs, package names and descriptions;
+- use the name in text to refer to the project truthfully: "uses needs", "checked with needs", "compatible with
+  needs", "a plugin for needs", in articles, talks, docs, package names and descriptions;
 - show the unmodified logo, at its original proportions, next to such a statement or as a link or badge pointing to
   the project;
 - redistribute an unmodified release, or one changed only to package it for a distribution or package manager, under
@@ -21,5 +20,5 @@ do not grant any right to use them. The artwork is all rights reserved
   truthfully that it is "based on needs";
 - change, recolour or combine the logo with other marks, or sell merchandise with it.
 
-Questions and permission requests: open an issue in <https://github.com/evocaslab/needs/issues>. The version on the
-default branch applies. This is a statement of intent, not legal advice.
+Questions and permission requests: open an issue in <https://github.com/evocaslab/needs/issues>. The version on
+the default branch applies. This is a statement of intent, not legal advice.

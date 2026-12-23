@@ -1,11 +1,25 @@
-# Contributing to needs
+# Contributing
 
-Open an issue or a pull request. The rules for changes are in [AGENTS.md](AGENTS.md); `just q-check` must pass. A change
-to the format of `needs.yaml` or to a generated file comes with a test that shows the new output.
+needs is a small hobby project with one maintainer: there is no SLA or support contract, a first answer is meant to
+come within a week, and a closed issue is not a verdict on you. Forks are welcome.
 
-Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in the work by you, as
-defined in the Apache-2.0 license, is dual licensed `MIT OR Apache-2.0` (documentation: CC BY 4.0), without any
-additional terms or conditions.
+## Set up and check
 
-Every commit of an outside contribution carries a `Signed-off-by` line (`git commit --signoff`): with it you certify
-the [Developer Certificate of Origin 1.1](https://developercertificate.org/). There is no contributor agreement.
+```bash
+just setup-all   # tools and hooks (needs rustup; cargo-nextest and cargo-deny via `cargo install --locked`)
+just q-check     # the full gate: fmt, clippy, doc, tests, cargo-deny, script checks
+```
+
+All steps must pass. Changed behaviour comes with tests. The working rules are in [AGENTS.md](AGENTS.md).
+
+## Pull requests
+
+Every commit of an outside contribution carries a `Signed-off-by` line (`git commit -s`): with it you certify the
+[Developer Certificate of Origin 1.1](https://developercertificate.org/). There is no contributor agreement. Say in
+the pull request if an AI tool wrote part of the change; you must understand and be able to explain all of it. A
+vulnerability goes through the [security policy](https://github.com/evocaslab/.github/blob/main/SECURITY.md), not an
+issue.
+
+## Questions
+
+Open an issue. Larger changes: an issue first, then a decision record in [docs/decisions/](docs/decisions/).
