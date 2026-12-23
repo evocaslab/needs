@@ -21,7 +21,7 @@ This file holds only what is specific to this repo; it wins where the two differ
 | Writing Python, tests | [HQ python-style](https://github.com/evocaslab/hq/blob/main/practices/python-style.md), [testing](https://github.com/evocaslab/hq/blob/main/practices/testing.md) |
 | Dependencies, `just` recipes, scripts | [HQ tooling-and-deps](https://github.com/evocaslab/hq/blob/main/practices/tooling-and-deps.md), [just-task-runner](https://github.com/evocaslab/hq/blob/main/practices/just-task-runner.md) |
 | Architecture page, diagrams | `ARCHITECTURE.md`; [HQ architecture-diagrams](https://github.com/evocaslab/hq/blob/main/practices/architecture-diagrams.md) |
-| Backlog, chores, changelog, decisions | [docs/README.md](docs/README.md) (`just docs-backlog`) |
+| Chores, changelog, decisions | [docs/README.md](docs/README.md) |
 | Delegating to subagents or the local model | [docs/agents/subagents.md](docs/agents/subagents.md) |
 | Long unattended sessions (`/autopilot`) | [HQ autonomous-sessions](https://github.com/evocaslab/hq/blob/main/practices/autonomous-sessions.md) |
 | Running a service: health, logs, incidents, data, releases | "Operations" below |
@@ -32,14 +32,15 @@ This file holds only what is specific to this repo; it wins where the two differ
 1. Never edit on `main`: work in a branch inside a worktree (below). Read-only questions need no branch.
 2. Read the relevant code and tests before editing.
 3. Make the narrowest change, with tests for changed behavior.
-4. Track work in files: every request not finished in the same session, and every follow-up you leave for
-   later, becomes `docs/backlog/B-YYMMDD-<slug>.md` at once; delete the file in the commit that finishes it
-   (no `done` status). `just docs-backlog` before picking work; `just docs-backlog-check` validates.
-   Questions for the maintainer are `maintainer-question` GitHub issues, asked with `just docs-questions-ask`
-   (`scripts/docs/questions.sh`); do not stop for them (take the safe, reversible option meanwhile and say so in
-   the question). Rules: [HQ maintainer-questions](https://github.com/evocaslab/hq/blob/main/practices/maintainer-questions.md).
+4. Tasks live in HQ's backlog, not in this repo: every request not finished in the same session, and every follow-up
+   you leave for later, is filed there at once (`hq` MCP `backlog_file` in HQ, `repo: evocaslab/needs`) and closed with
+   `backlog_done`; never add `docs/backlog/B-*.md` files. How: HQ `practices/tasks-in-hq.md`.
+   Questions for the maintainer are `maintainer-question` GitHub issues
+   (`gh issue create --label maintainer-question`); do not stop for them (take the safe, reversible option meanwhile and
+   say so in the question). Rules: HQ
+   `practices/maintainer-questions.md`.
    A step only the maintainer can do (deploy, publish, login) is a `manual-action` issue
-   (`just docs-actions-add`, list with `just docs-actions`), never only a line in chat.
+   (`gh issue create --label manual-action`), never only a line in chat.
 5. `just q-fast` while editing; `just q-check` (the full gate) before calling it done.
 6. Land (below) and report what landed and which checks ran.
 
@@ -101,8 +102,8 @@ fix the test or file a backlog item.
 ## Commands
 
 `just` lists every recipe. While editing: `just q-fast`; before calling it done: `just q-check` (the full gate, which
-records a pass `just q-passed` checks); before landing: `just q-integrity`. The other gate stages, secrets, backlog,
-questions, chores and setup recipes are in [docs/agents/commands.md](docs/agents/commands.md). markdownlint (a prek hook)
+records a pass `just q-passed` checks); before landing: `just q-integrity`. The other gate stages, secrets and setup
+recipes are in [docs/agents/commands.md](docs/agents/commands.md). markdownlint (a prek hook)
 needs Node.js on PATH.
 
 ## Git flow
@@ -134,9 +135,9 @@ git worktree add -b <type>/<short-name> .worktrees/<short-name> origin/main
 | `q-` | `quality` | `quality.just` | lint, types, tests, the gate |
 | `git-` | `git` | `git.just` | branch and worktree housekeeping |
 | `dev-` | `dev` | `dev.just` | `dev-run`, `dev-build`: `n/a` stubs until the repo has an app (variants replace them) |
-| `docs-` | `docs` | `docs.just` | backlog listing and check, maintainer questions |
+| `docs-` | `docs` | `docs.just` | `n/a` stubs: no backlog, question or chore tooling here |
 | `setup-` | `setup` | `setup.just` | machine setup, check, upgrade, uv pins |
-| `cc-` | `claude` | `claude.just` | Claude Code sessions in tmux, Remote Control autostart |
+| `cc-` | `claude` | `claude.just` | `n/a` stubs: no session launcher here |
 | `release-` | `release` | `release.just` | release checks before tagging |
 
 A new area gets a new module, prefix and group, an `import` in `justfile`, and a row here. Scripts are
