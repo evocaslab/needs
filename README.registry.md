@@ -26,7 +26,8 @@ output and exit codes.
 Package `evocaslab-needs` (the binary is `needs`), library `evocaslab-needs-core`.
 
 Status: beta. Before 1.0 a minor release may change behaviour (see [CHANGELOG.md](https://github.com/evocaslab/needs/blob/v0.3.0/CHANGELOG.md)). Why this tool:
-[WHY.md](https://github.com/evocaslab/needs/blob/v0.3.0/WHY.md). How it is built: [ARCHITECTURE.md](https://github.com/evocaslab/needs/blob/v0.3.0/ARCHITECTURE.md).
+[WHY.md](https://github.com/evocaslab/needs/blob/v0.3.0/WHY.md). How it is built: [ARCHITECTURE.md](https://github.com/evocaslab/needs/blob/v0.3.0/ARCHITECTURE.md). What people use it for:
+[docs/user-stories.md](https://github.com/evocaslab/needs/blob/v0.3.0/docs/user-stories.md). Name and look: [docs/brand.md](https://github.com/evocaslab/needs/blob/v0.3.0/docs/brand.md).
 
 ## In plain words
 
