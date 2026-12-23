@@ -3,4 +3,4 @@ kind: component
 name: "T2 landing gate"
 tags: [tier]
 lane: Land
-description: "just q-check (fixers, ruff, type hatches, architecture page, cargo fmt, clippy, doc, nextest, deny, basedpyright, pytest) and just q-integrity, then a merge into main through a pull request whose required CI checks run the Rust tests, cargo deny and the Python stages (in the Linux test job)."
+description: "just q-check (fixers, ruff, type hatches, architecture page, cargo fmt, clippy, doc, nextest, deny, basedpyright, pytest) and just q-integrity, then a merge into main through a pull request whose required CI checks run the Rust tests, cargo deny and the Python stages (in the Linux test job). On a pull request autofix.yml commits what the fixer hooks, lint fixes and regeneration change, runs the gate on that commit and reports it as the required check."
