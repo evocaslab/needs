@@ -46,7 +46,6 @@ dev = [
     # Code complexity checker
     "radon>=6.0.1",
     # [extra_code_quality]-[END]
-    "pydantic>=2.14.4",
     "typer>=0.29.3",
 ]
 
@@ -99,7 +98,7 @@ extend-ignore = [
     "G004",
     # FLY002: a plain join call is clearer than a static f-string.
     "FLY002",
-    # TD002, TD003: no author or issue link on TODOs; the backlog (docs/backlog) tracks work instead.
+    # TD002, TD003: no author or issue link on TODOs; the backlog (in HQ) tracks work instead.
     "TD002",
     "TD003",
     # FIX: TODO-style comments are allowed; the backlog is the source of truth.

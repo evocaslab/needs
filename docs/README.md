@@ -2,13 +2,12 @@
 
 | Where | What |
 | --- | --- |
-| [backlog/](backlog/README.md) | open work, one file per item (`just docs-backlog`) |
-| [CHORES.md](CHORES.md) | recurring work: git cleanup, backlog review, upgrades (`just docs-chores`) |
+| [CHORES.md](CHORES.md) | recurring work: git cleanup, upgrades |
 | [runbook.md](runbook.md) | how to run, check and restart a service (stub) |
 | [incidents/](incidents/README.md) | post-incident notes |
 | [changelog/](changelog/README.md) | what landed, one file per landed branch |
 | [decisions/](decisions/README.md) | decisions and their reasons |
-| Maintainer questions | GitHub issues with the label `maintainer-question` (`just docs-questions`) |
-| Manual actions | GitHub issues with the label `manual-action` (`just docs-actions`) |
+| Maintainer questions | GitHub issues with the label `maintainer-question` (`gh issue list --label maintainer-question`) |
+| Manual actions | GitHub issues with the label `manual-action` (`gh issue list --label manual-action`) |
 
-The rule for these folders: one backlog file per item, deleted in the commit that finishes it; one note per incident.
+Open work lives in HQ's backlog, not here. The rule for incidents: one note per incident.
