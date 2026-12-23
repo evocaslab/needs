@@ -39,7 +39,7 @@ jobs:
       - run: cargo test --workspace --locked
       # The Python stages of `just q-check` (scripts/ and tests/), on one OS. They sit in this job because its
       # check is required on `main`, so Python cannot land ungated.
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         if: runner.os == 'Linux'
         with:
           enable-cache: false
@@ -74,6 +74,6 @@ jobs:
         with:
           persist-credentials: false
       # The README top block is generated from dossier.yaml; drift fails here.
-      - uses: evocaslab/dossier@4c586b3404e4a440ac471e948def53f5fd0df7ae # v0.3.0
+      - uses: evocaslab/dossier@6cff083cd1c38e8095ca2726ac36bb9dbaad9325 # v0.4.0
         with:
           mode: masthead-check
