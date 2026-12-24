@@ -12,7 +12,7 @@ due by date).
 | `maintainer-questions` | Maintainer questions | weekly | `gh issue list --label maintainer-question`: apply each answer, then `gh issue close <n> --comment "Applied in <commit>."`; mention blocking ones open for more than 3 days |
 | `tools-upgrade` | Tools upgrade | monthly | `just setup-upgrade` (uv, uv tools, hook revisions), then `just q-check`; commit the config change |
 | `deps-upgrade` | Dependency upgrade | monthly | `uv lock --upgrade`, `uv sync --all-packages --all-groups`, `just q-check`; raise the floors in `pyproject.toml` that moved; uv itself via `just setup-uv-bump <version>` |
-| `deps-audit` | Dependency audit | monthly | `uvx osv-scanner scan --lockfile uv.lock` (network); fix or file each advisory, read it before using `exclude-newer-package` |
+| `deps-audit` | Dependency audit | monthly | `uv audit --locked` (network); fix or file each advisory, read it before using `exclude-newer-package` |
 | `changelog-fold` | Changelog fold | monthly | fold the month's files in `docs/changelog/` into one `YYYY-MM-*.md` archive |
 | `rust-upgrade` | Rust upgrade | monthly | `rustup update`, bump `channel` in `rust-toolchain.toml` and `rust-version` in `Cargo.toml`, `cargo update` in its own commit with the lock diff read, `just q-check`; fix new clippy findings in the same change |
 | `cargo-deny` | Cargo deny | weekly | `just q-deny` (network): fix or file each advisory; an `[advisories] ignore` entry carries an id and a reason |
