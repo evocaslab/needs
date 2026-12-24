@@ -7,6 +7,103 @@
 
 use crate::py;
 
+/// How an installed version stands against the value of a pin.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PinMatch {
+    /// The version is one the pin allows, or the pin names a channel.
+    Met,
+    /// The pin asks for another version.
+    Other,
+    /// The value holds no version to compare with.
+    NoVersion,
+}
+
+/// Names a pin can give instead of a version; any installed version meets one.
+const CHANNELS: [&str; 6] = ["stable", "beta", "nightly", "lts", "latest", "system"];
+const OPERATORS: [&str; 10] = [">=", "<=", "==", "~=", "!=", ">", "<", "=", "^", "~"];
+
+/// Compare an installed version with a pin: `1.2`, `==1.2.*`, `>=1.2,<2`, `^1 || ^3`, `name@1.2.3+hash` or a
+/// channel. A plain version asks for the parts it names; with `major_only` (a package manager, which switches to the
+/// pinned release itself) only for its first part.
+#[must_use]
+pub fn pin_match(pin: &str, found: &[u128], major_only: bool) -> PinMatch {
+    let pin = pin.trim();
+    if CHANNELS.iter().any(|channel| pin.starts_with(channel)) {
+        return PinMatch::Met;
+    }
+    let pin = pin.rsplit_once('@').map_or(pin, |(_, version)| version);
+    let pin = pin.split_once('+').map_or(pin, |(version, _)| version);
+    let mut met = false;
+    for alternative in pin.split("||") {
+        let Some(clauses) = clauses(alternative) else {
+            return PinMatch::NoVersion;
+        };
+        met |= clauses.iter().all(|(operator, wanted)| {
+            if major_only {
+                wanted.first() == found.first()
+            } else {
+                meets(operator, wanted, found)
+            }
+        });
+    }
+    if met { PinMatch::Met } else { PinMatch::Other }
+}
+
+/// The `(operator, version)` pairs of one alternative; `None` when a part of it is not one.
+fn clauses(text: &str) -> Option<Vec<(&'static str, Vec<u128>)>> {
+    let mut out = Vec::new();
+    let mut pending = "";
+    for word in text.split([',', ' ']).filter(|word| !word.is_empty()) {
+        let operator = OPERATORS
+            .into_iter()
+            .find(|operator| word.starts_with(operator))
+            .unwrap_or(pending);
+        let rest = word.trim_start_matches(['>', '<', '=', '~', '!', '^']);
+        if rest.is_empty() {
+            pending = operator;
+            continue;
+        }
+        pending = "";
+        let mut version = Vec::new();
+        for part in rest.strip_prefix('v').unwrap_or(rest).split('.') {
+            if matches!(part, "*" | "x" | "X") {
+                break;
+            }
+            version.push(part.parse().ok()?);
+        }
+        if version.is_empty() {
+            return None;
+        }
+        out.push((operator, version));
+    }
+    (!out.is_empty() && pending.is_empty()).then_some(out)
+}
+
+fn meets(operator: &str, wanted: &[u128], found: &[u128]) -> bool {
+    let len = wanted.len().max(found.len());
+    let padded = |version: &[u128]| {
+        let mut out = version.to_vec();
+        out.resize(len, 0);
+        out
+    };
+    let (have, want) = (padded(found), padded(wanted));
+    let same = |parts: usize| have.iter().take(parts).eq(wanted.iter().take(parts));
+    match operator {
+        ">=" => have >= want,
+        "<=" => have <= want,
+        ">" => have > want,
+        "<" => have < want,
+        "!=" => !same(wanted.len()),
+        "^" => {
+            let first = wanted.iter().position(|part| *part > 0);
+            have >= want && same(first.map_or(wanted.len(), |at| at + 1))
+        }
+        "~" => have >= want && same(wanted.len().min(2)),
+        "~=" => have >= want && same(wanted.len().saturating_sub(1).max(1)),
+        _ => same(wanted.len()),
+    }
+}
+
 /// Split `file#key.path` into the file and the key path.
 #[must_use]
 pub fn split_pin(spec: &str) -> (&str, &str) {

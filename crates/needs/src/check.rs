@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use needs_core::model::{Need, version_tuple};
-use needs_core::pin::split_pin;
+use needs_core::pin::{PinMatch, pin_match, split_pin};
 use needs_core::py;
 use needs_core::report::Row;
 
@@ -20,10 +20,26 @@ enum Outcome {
     State(&'static str),
 }
 
-fn check_command(host: &dyn Host, need: &Need, root: &Path) -> (bool, String) {
+/// Tools that answer no version question at all.
+const NO_VERSION_OPTION: [&str; 1] = ["ssh-keygen"];
+
+/// The first line of a tool's version answer, from `--version` or the option the tool has instead.
+fn probe(host: &dyn Host, name: &str, folder: Option<&Path>) -> Option<String> {
+    let run = |argv: &[&str]| match folder {
+        Some(folder) => host.run_in(argv, folder, TIMEOUT),
+        None => host.run(argv, TIMEOUT),
+    };
+    run(&[name, "--version"]).or_else(|| match name {
+        "ssh" | "tmux" => run(&[name, "-V"]),
+        "go" => run(&[name, "version"]),
+        _ => run(&[name, name.strip_prefix("cargo-")?, "--version"]),
+    })
+}
+
+fn check_command(host: &dyn Host, need: &Need, root: &Path) -> (&'static str, String) {
     if !host.which(&need.name) {
         return (
-            false,
+            "MISS",
             if need.fix.is_empty() {
                 format!("install {}", need.name)
             } else {
@@ -31,34 +47,82 @@ fn check_command(host: &dyn Host, need: &Need, root: &Path) -> (bool, String) {
             },
         );
     }
-    let output = host
-        .run(&[&need.name, "--version"], TIMEOUT)
-        .unwrap_or_default();
+    let (file, key) = split_pin(&need.pinned_by);
+    let folder = (!file.is_empty())
+        .then(|| root.join(file))
+        .and_then(|path| path.parent().map(Path::to_path_buf));
+    let folder = folder.as_deref();
+    let Some(output) = probe(host, &need.name, folder) else {
+        let unconstrained = need.minimum.is_empty() && need.pinned_by.is_empty();
+        return if unconstrained && NO_VERSION_OPTION.contains(&need.name.as_str()) {
+            ("ok", "found (it has no version option)".to_owned())
+        } else {
+            (
+                "unknown",
+                format!(
+                    "`{} --version` failed, so the version is not known",
+                    need.name
+                ),
+            )
+        };
+    };
     let first = output
         .split_once('\n')
         .map_or(output.as_str(), |(line, _)| line);
     let shown = py::split_words(first).take(4).collect::<Vec<_>>().join(" ");
-    let shown = if shown.is_empty() {
-        "found".to_owned()
-    } else {
-        shown
+    let Some(found) = version_tuple(&output) else {
+        return ("unknown", format!("{shown}: no version in the answer"));
     };
-    let pin = if need.pinned_by.is_empty() {
-        None
-    } else {
-        read_pin(root, &need.pinned_by)
-    };
-    if let (Some(minimum), Some(found)) = (version_tuple(&need.minimum), version_tuple(&output))
+    if let Some(minimum) = version_tuple(&need.minimum)
         && found < minimum
     {
-        return (false, format!("{shown}: needs at least {}", need.minimum));
+        return ("MISS", format!("{shown}: needs at least {}", need.minimum));
     }
-    match pin {
-        Some(pin) => (
-            true,
-            format!("{shown} (pinned {pin} by {})", split_pin(&need.pinned_by).0),
+    if need.pinned_by.is_empty() {
+        return ("ok", shown);
+    }
+    let Some(pin) = read_pin(root, &need.pinned_by) else {
+        return ("unknown", format!("{shown}: {file} cannot be read"));
+    };
+    // a component has its own version numbers; the toolchain pin is the compiler's
+    let component = matches!(
+        need.name.as_str(),
+        "rustfmt" | "cargo-clippy" | "clippy-driver"
+    ) && file.contains("rust-toolchain");
+    let found = if component {
+        probe(host, "rustc", folder).and_then(|output| version_tuple(&output))
+    } else {
+        Some(found)
+    };
+    let Some(found) = found else {
+        return (
+            "unknown",
+            format!("{shown}: the toolchain version is not known"),
+        );
+    };
+    let met = ("ok", format!("{shown} (pinned {pin} by {file})"));
+    match pin_match(&pin, &found, key.ends_with("packageManager")) {
+        PinMatch::Met => met,
+        PinMatch::NoVersion => (
+            "unknown",
+            format!("{shown}: {file} holds no version: {pin}"),
         ),
-        None => (true, shown),
+        PinMatch::Other => {
+            // uv runs a pinned Python that is not the one on PATH
+            let uv = matches!(need.name.as_str(), "python" | "python3")
+                && host.which("uv")
+                && host
+                    .run(
+                        &["uv", "python", "find", "--no-python-downloads", &pin],
+                        TIMEOUT,
+                    )
+                    .is_some();
+            if uv {
+                ("ok", format!("{shown}; uv has {pin}, pinned by {file}"))
+            } else {
+                ("MISS", format!("{shown}: {file} pins {pin}"))
+            }
+        }
     }
 }
 
@@ -207,8 +271,8 @@ fn expand_user(path: &str) -> PathBuf {
 fn evaluate(host: &dyn Host, need: &Need, root: &Path, network: bool) -> (String, String) {
     let (outcome, detail) = match need.check.as_str() {
         "command" => {
-            let (ok, detail) = check_command(host, need, root);
-            (Outcome::Found(Some(ok)), detail)
+            let (state, detail) = check_command(host, need, root);
+            (Outcome::State(state), detail)
         }
         "package" => {
             let (ok, detail) = check_package(host, need);
@@ -268,7 +332,7 @@ fn evaluate(host: &dyn Host, need: &Need, root: &Path, network: bool) -> (String
     (state.to_owned(), detail)
 }
 
-/// Check every need of the context on this machine; an optional need that is missing reads `opt`.
+/// Check every need of the context on this machine; an optional need that is missing or unknown reads `opt`.
 #[must_use]
 pub fn check_needs(
     host: &dyn Host,
@@ -293,7 +357,7 @@ pub fn check_needs(
             )
         } else {
             let (state, detail) = evaluate(host, need, root, network);
-            if state == "MISS" && need.level == "optional" {
+            if matches!(state.as_str(), "MISS" | "unknown") && need.level == "optional" {
                 (
                     "opt".to_owned(),
                     format!("{detail}; fallback: {}", need.fallback),

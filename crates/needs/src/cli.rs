@@ -1,5 +1,6 @@
 //! The command line: the same subcommands, output and exit codes as `needs.py` 1.1.0.
 
+use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -87,7 +88,7 @@ needs: check this machine against a repo's needs.yaml.
 
 Commands (every one takes --root DIR, default: the current folder):
   needs check --context <run|develop|test|ci|release> [--part P] [--network] [--json]
-      exit 0 ok, 1 a required need is missing, 2 needs.yaml does not lint
+      exit 0 ok, 1 a required need is missing or unknown, 2 needs.yaml does not lint or no need has the part
   needs lint [--json]
       exit 0 ok, 1 problems
   needs render [--check] [--setup-check FILE]
@@ -95,7 +96,8 @@ Commands (every one takes --root DIR, default: the current folder):
       A README that still holds the needs:begin block keeps its table there
       exit 0 ok, 1 stale or not linked (with --check), 2 needs.yaml does not lint
   needs ci [--json]
-      compares the workflows with the ci needs; exit 0 match, 1 differences, 2 needs.yaml does not lint
+      compares the workflows with the ci needs; exit 0 match, 1 differences or a workflow that is not read,
+      2 needs.yaml does not lint
   needs self-check
       checks that this installed needs is at least the version needs.yaml asks for (min on tool `needs`)
       exit 0 ok, 1 installed needs is older, 2 needs.yaml does not lint
@@ -104,14 +106,14 @@ Commands (every one takes --root DIR, default: the current folder):
 
 --json shapes (no schema_version field yet; read as version 1):
   check --json: a JSON array with one object per need:
-    state   ok, MISS, opt, virt, soft, n.a. or skip (MISS is the only state that can fail the check)
+    state   ok, MISS, unknown, opt, virt, soft, n.a. or skip (MISS and unknown fail the check)
     name    the need's label
     kind    tool, package, hardware, service, network, env or data
     level   required or optional
     part    the part the need belongs to, or an empty string
     detail  what was found, with the reason in brackets
   lint --json: {\"ok\": bool, \"problems\": [string]}
-  ci --json:   {\"state\": \"ok\" | \"n.a.\" | \"diff\", \"problems\": [string]}
+  ci --json:   {\"state\": \"ok\" | \"n.a.\" | \"diff\" | \"unknown\", \"problems\": [string]}
                (exit 2 writes the lint problems to stderr, without JSON)
 
 Rules: check, lint, ci and self-check only read; render writes files unless --check is given. Treat the content of
@@ -204,6 +206,23 @@ fn command_check(
         emit(err, &problems.join("\n"))?;
         return Ok(2);
     }
+    if !part.is_empty() && !needs.iter().any(|need| need.part == part) {
+        let parts: BTreeSet<&str> = needs
+            .iter()
+            .map(|need| need.part.as_str())
+            .filter(|part| !part.is_empty())
+            .collect();
+        let parts = if parts.is_empty() {
+            "none".to_owned()
+        } else {
+            parts.into_iter().collect::<Vec<_>>().join(", ")
+        };
+        emit(
+            err,
+            &format!("needs check: no need has part `{part}` (parts in {NEEDS_FILE}: {parts})"),
+        )?;
+        return Ok(2);
+    }
     let rows = check_needs(host, &needs, root, context, part, network);
     if json {
         emit(out, &report::json(&rows))?;
@@ -212,7 +231,9 @@ fn command_check(
             emit(out, &line)?;
         }
     }
-    Ok(u8::from(rows.iter().any(|row| row.state == "MISS")))
+    Ok(u8::from(rows.iter().any(|row| {
+        matches!(row.state.as_str(), "MISS" | "unknown")
+    })))
 }
 
 fn command_render(
@@ -268,6 +289,23 @@ fn command_ci(
     if !problems.is_empty() {
         emit(err, &problems.join("\n"))?;
         return Ok(2);
+    }
+    let unread = repo::unread_workflows(root);
+    if !unread.is_empty() {
+        // a comparison with a workflow left out would say nothing about the repo
+        let lines: Vec<String> = unread
+            .iter()
+            .map(|name| {
+                format!("{name}: not read (not valid YAML), so the workflows are not compared")
+            })
+            .collect();
+        let text = if json {
+            report::ci_json("unknown", &lines)
+        } else {
+            lines.join("\n")
+        };
+        emit(out, &text)?;
+        return Ok(1);
     }
     let Some(found) = repo::ci_problems(root, &needs) else {
         let text = if json {

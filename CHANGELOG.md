@@ -4,6 +4,14 @@ All notable changes. Versions follow semver. Per-branch notes are in [docs/chang
 
 ## Unreleased
 
+- Changed (stricter): `needs check` reports `unknown`, and exits 1 for a required need, when a tool's version cannot
+  be read. Fix the tool, or set `check: none` for a need whose version cannot be asked.
+- Changed (stricter): a tool with `pinned_by` must have a version that fits the pin, else `MISS`. Install the pinned
+  version or correct the pin; a pin file that holds no version reads `unknown`, so point `pinned_by` at one that does.
+- Changed (stricter): `needs check --part` with a part that no need has exits 2.
+- Changed (stricter): `needs ci` reports `unknown` and exits 1 when a workflow file is not valid YAML. A reader of
+  `ci --json` has to treat the state `unknown` as a failure.
+
 ## 0.3.0 - 2026-12-22
 
 - Fixed: `needs check` runs its probes with `RUSTUP_AUTO_INSTALL=0`, so a check never starts a toolchain install.
