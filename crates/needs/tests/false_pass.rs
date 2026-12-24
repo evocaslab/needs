@@ -160,6 +160,48 @@ fn a_python_that_uv_provides_meets_its_pin() {
 }
 
 #[test]
+fn a_pre_release_pin_is_met_only_by_that_pre_release() {
+    let key = "pinned_by: rust-toolchain";
+    let beta = [("rust-toolchain", "1.91.0-beta.2\n")];
+    let same = Machine::new(&[("rustc --version", "rustc 1.91.0-beta.2 (abc 2025-09-01)\n")]);
+    assert_eq!(state(&same, "rustc", key, &beta), "ok");
+    let next = Machine::new(&[("rustc --version", "rustc 1.91.0-beta.20 (abc 2025-09-01)\n")]);
+    assert_eq!(state(&next, "rustc", key, &beta), "unknown");
+    let older = Machine::new(&[("rustc --version", "rustc 1.90.0 (abc 2025-09-01)\n")]);
+    assert_eq!(state(&older, "rustc", key, &beta), "MISS");
+}
+
+#[test]
+fn a_variant_the_version_does_not_print_is_left_to_uv() {
+    let key = "pinned_by: .python-version";
+    for pin in ["3.14t", "3.14.0rc1"] {
+        let files = [(".python-version", pin)];
+        let plain = Machine::new(&[("python --version", "Python 3.14.0\n")]);
+        assert_eq!(state(&plain, "python", key, &files), "unknown", "{pin}");
+    }
+    let files = [(".python-version", "3.14t\n")];
+    let uv = Machine::new(&[
+        ("python --version", "Python 3.14.0\n"),
+        ("uv python find --no-python-downloads 3.14t", "/x/python\n"),
+    ]);
+    assert_eq!(state(&uv, "python", key, &files), "ok");
+    let rc = [(".python-version", "3.15.0rc1\n")];
+    let same = Machine::new(&[("python --version", "Python 3.15.0rc1\n")]);
+    assert_eq!(state(&same, "python", key, &rc), "ok");
+}
+
+#[test]
+fn a_dated_channel_is_not_met_by_any_version() {
+    let key = "pinned_by: rust-toolchain";
+    let machine = Machine::new(&[("rustc --version", "rustc 1.93.0-nightly (abc 2025-12-31)\n")]);
+    let pinned = |pin: &str| state(&machine, "rustc", key, &[("rust-toolchain", pin)]);
+    assert_eq!(pinned("nightly-2026-01-01\n"), "unknown");
+    assert_eq!(pinned("beta-2026-01-01\n"), "unknown");
+    assert_eq!(pinned("nightly\n"), "ok");
+    assert_eq!(pinned("nightly-x86_64-unknown-linux-gnu\n"), "ok");
+}
+
+#[test]
 fn a_key_of_a_script_names_the_assignment_that_holds_the_pin() {
     let machine = Machine::new(&[("tool --version", "tool 0.5.0 (ede52b7)\n")]);
     let script = "#!/bin/sh\nset -e\nA=\"v0.5.0\"\nexport B=0.6.0 # next\nREV=ede52b70113d7649f843\nOLD=465693c1ae3a\n";
@@ -222,7 +264,15 @@ fn a_part_that_no_need_has_is_refused() {
     let (code, out) = cli(dir.path(), &["check", "--context", "ci", "--part", "wbe"]);
     assert_eq!(code, 2, "{out}");
     assert!(out.contains("`wbe`") && out.contains("api, web"), "{out}");
+}
+
+#[test]
+fn a_part_with_nothing_to_check_in_the_context_is_not_ok() {
+    let dir = repo(PARTS);
     let (code, out) = cli(dir.path(), &["check", "--context", "ci", "--part", "web"]);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("nothing was checked"), "{out}");
+    let (code, out) = cli(dir.path(), &["check", "--context", "ci", "--part", "api"]);
     assert_eq!(code, 0, "{out}");
 }
 

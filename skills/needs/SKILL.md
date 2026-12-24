@@ -17,7 +17,7 @@ tool yourself: tell the user the exact command, or the version they must set.
 ## Commands
 
 - `needs check --context <run|develop|test|ci|release>` compares the machine with the context. Add `--json` for one
-  machine-readable result. Exit codes: 0 ok, 1 a required need is missing or `unknown`, 2 `needs.yaml` does not lint or no need has the `--part`.
+  machine-readable result. Exit codes: 0 ok, 1 a required need is missing or `unknown` (or `--part` has nothing to check), 2 `needs.yaml` does not lint or no need has the `--part`.
 - `needs lint [--json]` validates the file. Exit 0 ok, 1 problems.
 - `needs render --check` exits 1 when the needs table (`docs/needs.md`, or a block the README still holds), the
   README link to it or the setup-check block is stale (before 0.2.0 the table was in the README only). Plain `needs render` rewrites

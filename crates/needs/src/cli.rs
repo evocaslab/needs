@@ -224,6 +224,12 @@ fn command_check(
         return Ok(2);
     }
     let rows = check_needs(host, &needs, root, context, part, network);
+    let empty_part = !part.is_empty() && rows.is_empty();
+    if empty_part {
+        let message =
+            format!("needs: part `{part}` has no need in context `{context}`, nothing was checked");
+        emit(err, &message)?;
+    }
     if json {
         emit(out, &report::json(&rows))?;
     } else {
@@ -231,9 +237,8 @@ fn command_check(
             emit(out, &line)?;
         }
     }
-    Ok(u8::from(rows.iter().any(|row| {
-        matches!(row.state.as_str(), "MISS" | "unknown")
-    })))
+    let failed = |row: &report::Row| matches!(row.state.as_str(), "MISS" | "unknown");
+    Ok(u8::from(empty_part || rows.iter().any(failed)))
 }
 
 fn command_render(

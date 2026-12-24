@@ -4,6 +4,13 @@ All notable changes. Versions follow semver. Per-branch notes are in [docs/chang
 
 ## Unreleased
 
+- Changed (stricter): a pin of a pre-release or variant (`3.15.0rc1`, `3.14t`, `1.91.0-beta.2`) is met only when the tool's answer says
+  it, or for Python when `uv` has it; otherwise the result is `unknown`.
+- Changed (stricter): a dated channel (`nightly-2026-01-01`) is no longer met by any installed version: the result is `unknown`. Pin a
+  channel without a date, or a version number.
+- Changed (stricter): `check --part` with no need to check in the asked context exits 1 and says so. Ask only for a context the part has
+  needs in.
+
 - Changed (stricter): `needs check` reports `unknown`, and exits 1 for a required need, when a tool's version cannot
   be read. Fix the tool, or set `check: none` for a need whose version cannot be asked.
 - Changed (stricter): a tool with `pinned_by` must have a version that fits the pin, else `MISS`. Install the pinned

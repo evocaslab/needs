@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use needs_core::model::{Need, version_tuple};
-use needs_core::pin::{PinMatch, commit_of, pin_match, split_pin};
+use needs_core::pin::{PinMatch, commit_of, pin_match, pre_release, split_pin};
 use needs_core::py;
 use needs_core::report::Row;
 
@@ -35,6 +35,27 @@ fn probe(host: &dyn Host, name: &str, folder: Option<&Path>) -> Option<String> {
         "unzip" => run(&[name, "-v"]),
         _ => run(&[name, name.strip_prefix("cargo-")?, "--version"]),
     })
+}
+
+/// Whether the answer holds `version` as a whole word: `beta.2` is not in `beta.20`.
+fn names(output: &str, version: &str) -> bool {
+    output.match_indices(version).any(|(at, _)| {
+        !output
+            .get(at + version.len()..)
+            .is_some_and(|rest| rest.starts_with(|c: char| c.is_ascii_alphanumeric()))
+    })
+}
+
+/// Whether uv runs the pinned Python, which need not be the one on PATH.
+fn uv_has(host: &dyn Host, name: &str, pin: &str) -> bool {
+    matches!(name, "python" | "python3")
+        && host.which("uv")
+        && host
+            .run(
+                &["uv", "python", "find", "--no-python-downloads", pin],
+                TIMEOUT,
+            )
+            .is_some()
 }
 
 fn check_command(host: &dyn Host, need: &Need, root: &Path) -> (&'static str, String) {
@@ -112,24 +133,23 @@ fn check_command(host: &dyn Host, need: &Need, root: &Path) -> (&'static str, St
             )
         };
     }
-    match pin_match(&pin, &found, key.ends_with("packageManager")) {
-        PinMatch::Met => met,
+    // a package manager switches to the pinned release itself, so only its major version is asked
+    let manager = key.ends_with("packageManager");
+    let unprinted = pre_release(&pin).filter(|version| !manager && !names(&output, version));
+    match pin_match(&pin, &found, manager) {
+        PinMatch::Met if unprinted.is_none() => met,
         PinMatch::NoVersion => (
             "unknown",
             format!("{shown}: {file} holds no version: {pin}"),
         ),
-        PinMatch::Other => {
-            // uv runs a pinned Python that is not the one on PATH
-            let uv = matches!(need.name.as_str(), "python" | "python3")
-                && host.which("uv")
-                && host
-                    .run(
-                        &["uv", "python", "find", "--no-python-downloads", &pin],
-                        TIMEOUT,
-                    )
-                    .is_some();
-            if uv {
+        matched => {
+            if uv_has(host, &need.name, &pin) {
                 ("ok", format!("{shown}; uv has {pin}, pinned by {file}"))
+            } else if matched == PinMatch::Met {
+                (
+                    "unknown",
+                    format!("{shown}: does not say it is {pin}, pinned by {file}"),
+                )
             } else {
                 ("MISS", format!("{shown}: {file} pins {pin}"))
             }
