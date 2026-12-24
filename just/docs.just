@@ -1,42 +1,38 @@
-# Docs housekeeping: the backlog in docs/backlog/ (scripts/docs/backlog.py, a uv script) and maintainer
-# questions and manual actions as GitHub issues (scripts/docs/questions.sh, scripts/docs/actions.sh), recurring
-# chores (scripts/docs/chores.py, a uv script).
+# Docs: needs' backlog, maintainer questions, manual actions and chores have no tooling in this repo (HQ keeps the
+# backlog; questions and actions are GitHub issues). The core vocabulary names stay as `n/a` stubs
+# (HQ practices/just-recipe-vocabulary.md).
 
-# List the open backlog items by status (--status <s> for one status)
+# n/a: the backlog is kept in HQ
 [group('docs')]
-[positional-arguments]
 docs-backlog *args:
-    uv run --script scripts/docs/backlog.py "$@"
+    @echo "n/a: tasks live in HQ's backlog (hq MCP backlog_* tools)"
 
-# Check the backlog files (frontmatter, status, id = file name)
+# n/a: there are no backlog files to check
 [group('docs')]
-docs-backlog-check:
-    uv run --script scripts/docs/backlog.py --check
+docs-backlog-check *args:
+    @echo "n/a: tasks live in HQ's backlog, there are no item files"
 
-# List the open maintainer questions (GitHub issues; --answered: only those with an answer)
+# n/a: list the questions with gh
 [group('docs')]
 docs-questions *args:
-    scripts/docs/questions.sh {{ if args == "--answered" { "answered" } else { "ls" } }}
+    @echo "n/a: gh issue list --label maintainer-question"
 
-# Ask the maintainer a question as a GitHub issue: [--blocking] "<question>" <body file|->
+# n/a: ask with gh
 [group('docs')]
-[positional-arguments]
 docs-questions-ask *args:
-    scripts/docs/questions.sh ask "$@"
+    @echo "n/a: gh issue create --label maintainer-question"
 
-# List the open manual actions (steps only the maintainer can do) of this repo
+# n/a: list the manual actions with gh
 [group('docs')]
-docs-actions:
-    scripts/docs/actions.sh ls
+docs-actions *args:
+    @echo "n/a: gh issue list --label manual-action"
 
-# Leave the maintainer a manual action: "<title>" <body file|->
+# n/a: leave a manual action with gh
 [group('docs')]
-[positional-arguments]
 docs-actions-add *args:
-    scripts/docs/actions.sh add "$@"
+    @echo "n/a: gh issue create --label manual-action"
 
-# List the recurring chores with their last run (`Chore: <id>` commit trailer) and whether they are due
+# n/a: the chores are a table in docs/CHORES.md
 [group('docs')]
-[positional-arguments]
 docs-chores *args:
-    uv run --script scripts/docs/chores.py "$@"
+    @echo "n/a: see docs/CHORES.md; last runs: git log --grep='^Chore:'"

@@ -25,7 +25,8 @@ output and exit codes.
 Package `evocaslab-needs` (the binary is `needs`), library `evocaslab-needs-core`.
 
 Status: beta. Before 1.0 a minor release may change behaviour (see [CHANGELOG.md](CHANGELOG.md)). Why this tool:
-[WHY.md](WHY.md). How it is built: [ARCHITECTURE.md](ARCHITECTURE.md).
+[WHY.md](WHY.md). How it is built: [ARCHITECTURE.md](ARCHITECTURE.md). What people use it for:
+[docs/user-stories.md](docs/user-stories.md). Name and look: [docs/brand.md](docs/brand.md).
 
 ## In plain words
 

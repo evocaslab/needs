@@ -14,7 +14,6 @@ Check this machine: `uvx --from evocaslab-needs needs check --context develop`.
 | `prek` | 🔧 tool | ❗ required | develop | runs the gate hooks (.pre-commit-config.yaml) |
 | `gh` | 🔧 tool | ❗ required | develop, release | pull requests, issues and the template clones |
 | `node` | 🔧 tool | ➕ optional | develop | the markdownlint hook runs on Node |
-| `tmux` | 🔧 tool | ➕ optional | develop | hosts the Claude Code sessions (just cc-1) |
 | `claude` | 🔧 tool | ➕ optional | develop | Claude Code is the agent that works in this repo |
 | `cargo` | 🔧 tool | ❗ required | develop, test, ci, release | builds and checks the Rust workspace |
 | `cargo-nextest` | 🔧 tool | ❗ required | develop, test, ci | runs the Rust tests (just q-test) |
