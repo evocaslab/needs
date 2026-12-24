@@ -45,6 +45,8 @@ jobs:
         with:
           tool: cargo-deny
       - run: cargo deny check
+      # Builds the packaged crates here, where there is no publishing token: publish-crates uploads with --no-verify,
+      # so no dependency's build script runs next to the token.
       - name: Dry run of both crates, as publish-crates calls them
         run: cargo publish --dry-run --locked -p evocaslab-needs-core -p evocaslab-needs
       # The links in README.registry.md name this tag: each one of this repository must answer before anything is
@@ -208,7 +210,7 @@ jobs:
           packages=()
           if [[ "$CORE" == publish ]]; then packages+=(-p evocaslab-needs-core); fi
           if [[ "$BIN" == publish ]]; then packages+=(-p evocaslab-needs); fi
-          cargo publish --locked "${packages[@]}"
+          cargo publish --locked --no-verify "${packages[@]}"
         env:
           CORE: ${{ steps.todo.outputs.evocaslab-needs-core }}
           BIN: ${{ steps.todo.outputs.evocaslab-needs }}

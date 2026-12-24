@@ -119,11 +119,11 @@ The workflow uses it only while the secret exists (a repository secret of the sa
 
 | Job | Does |
 | --- | --- |
-| `verify` | `versions.sh` (tag = every package version), tagged commit is on `main`, fmt, clippy, tests, cargo-deny, `cargo publish --dry-run` of both crates, `dossier registry --live` (the links of `README.registry.md` answer) |
+| `verify` | `versions.sh` (tag = every package version), tagged commit is on `main`, fmt, clippy, tests, cargo-deny, `cargo publish --dry-run` of both crates (it builds the packaged crates), `dossier registry --live` (the links of `README.registry.md` answer) |
 | `wheels` | maturin wheels: Linux x86_64 and aarch64 (manylinux), musl x86_64 and aarch64, macOS x86_64 and arm64, Windows x86_64 |
 | `sdist` | the source distribution |
 | `attest` | `SHA256SUMS` and a build-provenance attestation for every artifact |
-| `publish-crates` | `evocaslab-needs-core` and `evocaslab-needs` in one cargo call, each skipped when its version is on crates.io (environment `crates-io`) |
+| `publish-crates` | `evocaslab-needs-core` and `evocaslab-needs` in one cargo call, each skipped when its version is on crates.io (environment `crates-io`); it uploads with `--no-verify`, so nothing is compiled next to the token |
 | `publish-pypi` | wheels and sdist by trusted publishing, `skip-existing` (environment `pypi`) |
 | `github-release` | release for the tag with the artifacts and `SHA256SUMS` (created, or files replaced on a re-run) |
 
