@@ -3,4 +3,4 @@ kind: component
 name: "T0 commit"
 tags: [tier]
 lane: Commit
-description: "prek pre-commit hooks: uv-lock, file checks, shellcheck, markdownlint, format-justfile, gitleaks, ruff, dossier registry, needs.yaml, backlog, cargo fmt and clippy. Blocks the commit. The `dev-flow` hook runs `tierline check` on the flow's wiring."
+description: "prek pre-commit hooks: uv-lock, file checks, shellcheck, markdownlint, format-justfile, reuse (a licence and holder for every file), gitleaks, ruff, dossier registry, needs.yaml, cargo fmt and clippy. Blocks the commit. The `dev-flow` hook runs `tierline check` on the flow's wiring."

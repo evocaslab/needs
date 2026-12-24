@@ -11,15 +11,30 @@ path = ["**.md", "docs/**"]
 SPDX-FileCopyrightText = "2026 EvoCASLab"
 SPDX-License-Identifier = "CC-BY-4.0"
 
-# Generated and binary files that cannot carry a header.
+# Test fixtures and the agent skill (its front matter says so) are code, though they are Markdown.
 [[annotations]]
-path = "brand/fonts/**"
-SPDX-FileCopyrightText = "The Inter Project Authors"
-SPDX-License-Identifier = "OFL-1.1"
+path = ["tests/**", "skills/**"]
+SPDX-FileCopyrightText = "2026 EvoCASLab"
+SPDX-License-Identifier = "MIT OR Apache-2.0"
 
-# Name and logo: see TRADEMARKS.md. From the kit's snippet (brand/generated/REUSE.snippet.toml).
+# Artwork, as in brand/generated/REUSE.snippet.toml: see TRADEMARKS.md.
 [[annotations]]
-path = ["brand/favicon.svg", "brand/generated/**", "brand/logo-full.svg", "brand/logo-mark-animated.svg", "brand/logo-mark-mono.svg", "brand/logo-mark.svg", "brand/legal/**"]
+path = [
+  "brand/favicon.svg",
+  "brand/generated/**",
+  "brand/legal/**",
+  "brand/logo-full.svg",
+  "brand/logo-mark-animated.svg",
+  "brand/logo-mark-mono.svg",
+  "brand/logo-mark.svg",
+]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 EvoCASLab"
 SPDX-License-Identifier = "LicenseRef-All-Rights-Reserved"
+
+# Third party: the Inter fonts keep their own holder and licence.
+[[annotations]]
+path = ["brand/fonts/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "2016 The Inter Project Authors (https://github.com/rsms/inter)"
+SPDX-License-Identifier = "OFL-1.1"

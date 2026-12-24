@@ -74,6 +74,12 @@ repos:
     hooks:
     -   id: format-justfile
 
+-   repo: https://github.com/fsfe/reuse-tool
+    # Every file has a licence and a copyright holder (REUSE.toml).
+    rev: v6.2.0
+    hooks:
+    -   id: reuse
+
 -   repo: https://github.com/gitleaks/gitleaks
     # Secret scanning of the staged changes on every commit (prek builds the Go binary itself).
     # Whole-history scan: `just q-secrets` (the manual-stage twin below).
@@ -90,7 +96,7 @@ repos:
 
 -   repo: https://github.com/astral-sh/ruff-pre-commit
     # Ruff version.
-    rev: v0.17.6
+    rev: v0.17.7
     hooks:
     -   id: ruff-check
         # Run the linter.
@@ -102,7 +108,7 @@ repos:
     # README.registry.md (the readme of the crates and the wheel) is current, and no published readme has a relative
     # link. Pinned by the commit of the release tag. After a README or version change:
     # `uvx --from git+https://github.com/evocaslab/dossier@<this rev> dossier registry --write`.
-    rev: 4c586b3404e4a440ac471e948def53f5fd0df7ae # v0.3.0
+    rev: 6cff083cd1c38e8095ca2726ac36bb9dbaad9325 # v0.4.0
     hooks:
     -   id: dossier
         args: [registry]
@@ -123,13 +129,6 @@ repos:
         entry: cargo run --locked -q -p evocaslab-needs -- render --check
         language: system
         files: ^(needs\.yaml|README\.md|docs/needs\.md|crates/.*)$
-        pass_filenames: false
-    -   id: backlog
-        # Backlog files: frontmatter, known status, id = file name, a title.
-        name: backlog
-        entry: uv run --script scripts/docs/backlog.py --check
-        language: system
-        files: ^docs/backlog/
         pass_filenames: false
     -   id: gate-integrity-tests
         # Tests of check_gate_integrity.py (just q-integrity; HQ practices/review-lenses.md, "Gate integrity").
@@ -204,6 +203,6 @@ repos:
         name: dev-flow
         entry: tierline check
         language: python
-        additional_dependencies: ["evocaslab-tierline==0.5.0"]
+        additional_dependencies: ["evocaslab-tierline==0.6.0"]
         pass_filenames: false
         always_run: true
