@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use needs_core::model::{Need, version_tuple};
-use needs_core::pin::{PinMatch, pin_match, split_pin};
+use needs_core::pin::{PinMatch, commit_of, pin_match, split_pin};
 use needs_core::py;
 use needs_core::report::Row;
 
@@ -101,6 +101,16 @@ fn check_command(host: &dyn Host, need: &Need, root: &Path) -> (&'static str, St
         );
     };
     let met = ("ok", format!("{shown} (pinned {pin} by {file})"));
+    if let Some(commit) = commit_of(&pin) {
+        return if output.contains(commit) {
+            met
+        } else {
+            (
+                "unknown",
+                format!("{shown}: names no commit, so the pin {commit} in {file} is not checked"),
+            )
+        };
+    }
     match pin_match(&pin, &found, key.ends_with("packageManager")) {
         PinMatch::Met => met,
         PinMatch::NoVersion => (

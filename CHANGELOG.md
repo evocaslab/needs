@@ -8,6 +8,7 @@ All notable changes. Versions follow semver. Per-branch notes are in [docs/chang
   be read. Fix the tool, or set `check: none` for a need whose version cannot be asked.
 - Changed (stricter): a tool with `pinned_by` must have a version that fits the pin, else `MISS`. Install the pinned
   version or correct the pin; a pin file that holds no version reads `unknown`, so point `pinned_by` at one that does.
+- Added: `pinned_by: script.sh#NAME` reads the assignment `NAME=value`; a name that is not assigned is a lint problem.
 - Changed (stricter): `needs check --part` with a part that no need has exits 2.
 - Changed (stricter): `needs ci` reports `unknown` and exits 1 when a workflow file is not valid YAML. A reader of
   `ci --json` has to treat the state `unknown` as a failure.

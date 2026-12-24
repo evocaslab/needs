@@ -1,7 +1,8 @@
 //! `pinned_by`: the version a native pin file holds (`needs.py`'s `read_pin`, without the file read).
 //!
 //! `*.toml` and `*.json` files are walked by the dotted key after `#`; `rust-toolchain.toml` defaults to
-//! `toolchain.channel`; any other file yields its first non-empty line that does not start with `#`.
+//! `toolchain.channel`; any other file yields the value of the `key=value` line, or without a key its first non-empty
+//! line that does not start with `#`.
 //! Values print as Python's `str()` (`True`, `1.0`, `2026-11-01 10:00:00+00:00`).
 //! toml 1.x: `toml_datetime::Time.second` is an `Option` (TOML 1.1 lets it be left out).
 
@@ -141,12 +142,39 @@ pub fn pin_value(file_name: &str, key: &str, content: &str) -> Option<String> {
             }
             json_text(&value)?
         }
-        _ => py::splitlines(&content)
+        _ if key.is_empty() => py::splitlines(&content)
             .into_iter()
             .find(|line| !py::strip(line).is_empty() && !line.starts_with('#'))
             .map(|line| py::strip(line).to_owned())?,
+        _ => assigned(&content, key)?,
     };
     (!value.is_empty()).then_some(value)
+}
+
+/// The value of the shell-style assignment `key=value` (also after `export` or `readonly`), without its quotes.
+fn assigned(content: &str, key: &str) -> Option<String> {
+    py::splitlines(content).into_iter().find_map(|line| {
+        let line = py::strip(line);
+        let line = ["export ", "readonly "]
+            .into_iter()
+            .find_map(|word| line.strip_prefix(word))
+            .unwrap_or(line);
+        let value = line.strip_prefix(key)?.strip_prefix('=')?;
+        let value = match value.chars().next()? {
+            quote @ ('"' | '\'') => value.get(1..)?.split(quote).next()?,
+            _ => value.split_whitespace().next()?,
+        };
+        Some(value.to_owned())
+    })
+}
+
+/// The commit a pin names, when its value is one and not a version: seven or more hex digits, a letter among them.
+#[must_use]
+pub fn commit_of(pin: &str) -> Option<&str> {
+    let hex = pin.len() >= 7
+        && pin.bytes().all(|byte| byte.is_ascii_hexdigit())
+        && pin.bytes().any(|byte| byte.is_ascii_alphabetic());
+    hex.then(|| pin.get(..7)).flatten()
 }
 
 /// Python's `Path.suffix` without the dot (none for a dot file such as `.toml`).
