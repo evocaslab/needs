@@ -157,6 +157,21 @@ fn a_python_that_uv_provides_meets_its_pin() {
     assert_eq!(state(&uv, "python", key, &files), "ok");
 }
 
+#[test]
+fn a_key_of_a_script_names_the_assignment_that_holds_the_pin() {
+    let machine = Machine::new(&[("tool --version", "tool 0.5.0 (ede52b7)\n")]);
+    let script = "#!/bin/sh\nset -e\nA=\"v0.5.0\"\nexport B=0.6.0 # next\nREV=ede52b70113d7649f843\nOLD=465693c1ae3a\n";
+    let pinned = |key: &str| {
+        let line = format!("pinned_by: pins.sh#{key}");
+        state(&machine, "tool", &line, &[("pins.sh", script)])
+    };
+    assert_eq!(pinned("A"), "ok");
+    assert_eq!(pinned("B"), "MISS");
+    // a commit is checked only when the tool prints it
+    assert_eq!(pinned("REV"), "ok");
+    assert_eq!(pinned("OLD"), "unknown");
+}
+
 /// Run the command line: (exit code, stdout then stderr).
 #[expect(
     clippy::unwrap_used,
