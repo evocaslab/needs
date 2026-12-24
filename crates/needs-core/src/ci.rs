@@ -23,6 +23,12 @@ fn never() -> Regex {
     panic!("a constant regex failed to compile")
 }
 
+/// Whether a workflow file can be read: valid YAML that is a mapping, or empty.
+#[must_use]
+pub fn is_readable(content: &str) -> bool {
+    matches!(yaml::load(content), Ok(Value::Map(_) | Value::Null))
+}
+
 /// Every `run:` script of one workflow file (none when it is not valid YAML).
 #[must_use]
 pub fn workflow_runs(content: &str) -> Vec<String> {

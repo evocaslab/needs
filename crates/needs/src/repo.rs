@@ -218,20 +218,37 @@ pub fn generated_problems(root: &Path) -> std::io::Result<Vec<String>> {
         .collect())
 }
 
-/// Every `run:` script of the active workflows, or `None` when the repo has no active workflow.
-#[must_use]
-pub fn workflow_runs(root: &Path) -> Option<Vec<String>> {
-    let folder = root.join(".github").join("workflows");
-    let mut files: Vec<PathBuf> = std::fs::read_dir(&folder)
-        .ok()?
+/// The active workflow files, sorted.
+fn workflow_files(root: &Path) -> Vec<PathBuf> {
+    let Ok(entries) = std::fs::read_dir(root.join(".github").join("workflows")) else {
+        return Vec::new();
+    };
+    let mut files: Vec<PathBuf> = entries
         .flatten()
         .filter(|entry| is_workflow_name(&entry.file_name().to_string_lossy()))
         .map(|entry| entry.path())
         .collect();
+    files.sort();
+    files
+}
+
+/// The active workflows that cannot be read, as paths under the root.
+#[must_use]
+pub fn unread_workflows(root: &Path) -> Vec<String> {
+    workflow_files(root)
+        .iter()
+        .filter(|file| !read_text(file).is_some_and(|content| ci::is_readable(&content)))
+        .map(|file| posix_name(root, file))
+        .collect()
+}
+
+/// Every `run:` script of the active workflows, or `None` when the repo has no active workflow.
+#[must_use]
+pub fn workflow_runs(root: &Path) -> Option<Vec<String>> {
+    let files = workflow_files(root);
     if files.is_empty() {
         return None;
     }
-    files.sort();
     Some(
         files
             .iter()

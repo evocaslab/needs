@@ -18,6 +18,10 @@ pub trait Host {
     fn env(&self, name: &str) -> Option<String>;
     /// stdout then stderr of a command that exits 0 within the timeout; `None` otherwise.
     fn run(&self, argv: &[&str], timeout: Duration) -> Option<String>;
+    /// `run` in the folder of a pin file, where a version manager answers with the version it has for it.
+    fn run_in(&self, argv: &[&str], _folder: &Path, timeout: Duration) -> Option<String> {
+        self.run(argv, timeout)
+    }
     /// Whether `/dev/dri` has a `renderD*` node; `None` when `/dev/dri` is not a folder.
     fn render_node(&self) -> Option<bool>;
     /// Whether a HEAD request to the URL answers below 400 within 5 s.
@@ -50,7 +54,11 @@ impl Host for RealHost {
     }
 
     fn run(&self, argv: &[&str], timeout: Duration) -> Option<String> {
-        run_with_timeout(argv, timeout)
+        run_with_timeout(argv, None, timeout)
+    }
+
+    fn run_in(&self, argv: &[&str], folder: &Path, timeout: Duration) -> Option<String> {
+        run_with_timeout(argv, Some(folder), timeout)
     }
 
     fn render_node(&self) -> Option<bool> {
@@ -76,14 +84,22 @@ impl Host for RealHost {
 }
 
 /// Run a command with captured output; kill it at the timeout (Python's `subprocess.run(..., timeout=)`).
-fn run_with_timeout(argv: &[&str], timeout: Duration) -> Option<String> {
+fn run_with_timeout(argv: &[&str], folder: Option<&Path>, timeout: Duration) -> Option<String> {
     let (program, rest) = argv.split_first()?;
     // omma:ignore rust-command-dynamic the program is a tool name from the user's own needs.yaml, run with no shell
-    let mut child = Command::new(program)
+    let mut command = Command::new(program);
+    if let Some(folder) = folder {
+        command.current_dir(folder);
+    }
+    let mut child = command
         .args(rest)
         // A probe must not install: rustup and its proxies would fetch a pinned toolchain, and the kill at the
         // timeout then leaves it half-written.
         .env("RUSTUP_AUTO_INSTALL", "0")
+        // the same for the Go and Node version managers
+        .env("GOTOOLCHAIN", "local")
+        .env("COREPACK_ENABLE_NETWORK", "0")
+        .env("npm_config_manage_package_manager_versions", "false")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

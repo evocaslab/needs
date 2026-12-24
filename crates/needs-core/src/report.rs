@@ -5,7 +5,7 @@ use crate::py;
 /// One need checked on this machine.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Row {
-    /// ok, MISS, opt, virt, soft, n.a., skip.
+    /// ok, MISS, unknown, opt, virt, soft, n.a., skip.
     pub state: String,
     /// The need's label.
     pub name: String,
@@ -99,7 +99,13 @@ pub fn text(rows: &[Row], context: &str, part: &str, root: &str) -> Vec<String> 
     lines.push(if rows.is_empty() {
         format!("no needs declared for {context}")
     } else {
-        format!("{} needs, {misses} missing", rows.len())
+        let unknown = rows.iter().filter(|row| row.state == "unknown").count();
+        let unknown = if unknown == 0 {
+            String::new()
+        } else {
+            format!(", {unknown} unknown")
+        };
+        format!("{} needs, {misses} missing{unknown}", rows.len())
     });
     lines
 }
