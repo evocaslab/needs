@@ -99,6 +99,8 @@ fn a_tool_with_another_version_option_is_read() {
     assert_eq!(state(&ssh, "ssh", "min: \"9.0\"", &[]), "ok");
     let cargo = Machine::new(&[("cargo-mutants mutants --version", "cargo-mutants 27.1.0\n")]);
     assert_eq!(state(&cargo, "cargo-mutants", "fix: x", &[]), "ok");
+    let unzip = Machine::new(&[("unzip -v", "UnZip 6.00 of 20 April 2009\n")]);
+    assert_eq!(state(&unzip, "unzip", "fix: x", &[]), "ok");
     let keygen = Machine::new(&[("ssh-keygen -h", "")]);
     assert_eq!(state(&keygen, "ssh-keygen", "fix: x", &[]), "ok");
 }

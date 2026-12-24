@@ -32,6 +32,7 @@ fn probe(host: &dyn Host, name: &str, folder: Option<&Path>) -> Option<String> {
     run(&[name, "--version"]).or_else(|| match name {
         "ssh" | "tmux" => run(&[name, "-V"]),
         "go" => run(&[name, "version"]),
+        "unzip" => run(&[name, "-v"]),
         _ => run(&[name, name.strip_prefix("cargo-")?, "--version"]),
     })
 }
