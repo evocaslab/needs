@@ -29,11 +29,18 @@ const OPERATORS: [&str; 10] = [">=", "<=", "==", "~=", "!=", ">", "<", "=", "^",
 #[must_use]
 pub fn pin_match(pin: &str, found: &[u128], major_only: bool) -> PinMatch {
     let pin = pin.trim();
-    if CHANNELS.iter().any(|channel| pin.starts_with(channel)) {
+    // a channel with a date (`nightly-2026-01-01`) is one build, which no version number tells
+    let channel = |name: &&str| {
+        pin.strip_prefix(*name).is_some_and(|rest| {
+            !rest
+                .strip_prefix('-')
+                .is_some_and(|date| date.starts_with(|c: char| c.is_ascii_digit()))
+        })
+    };
+    if CHANNELS.iter().any(channel) {
         return PinMatch::Met;
     }
-    let pin = pin.rsplit_once('@').map_or(pin, |(_, version)| version);
-    let pin = pin.split_once('+').map_or(pin, |(version, _)| version);
+    let pin = bare(pin);
     let mut met = false;
     for alternative in pin.split("||") {
         let Some(clauses) = clauses(alternative) else {
@@ -48,6 +55,48 @@ pub fn pin_match(pin: &str, found: &[u128], major_only: bool) -> PinMatch {
         });
     }
     if met { PinMatch::Met } else { PinMatch::Other }
+}
+
+/// The version of a pin without its package name and hash.
+fn bare(pin: &str) -> &str {
+    let pin = pin.trim();
+    let pin = pin.rsplit_once('@').map_or(pin, |(_, version)| version);
+    pin.split_once('+').map_or(pin, |(version, _)| version)
+}
+
+/// The version of a pin that names one pre-release or variant (`3.15.0rc1`, `3.14t`, `1.91.0-beta.2`). [`pin_match`]
+/// compares only its numbers, so a caller asks the tool for the whole text too.
+#[must_use]
+pub fn pre_release(pin: &str) -> Option<&str> {
+    let pin = bare(pin);
+    let version = pin.trim_start_matches(['=', 'v', ' ']);
+    let exact = !version.contains([',', ' ', '|']);
+    let marked = version
+        .split('.')
+        .any(|part| split_part(part).is_some_and(|(_, mark)| !mark.is_empty()));
+    (exact && version.starts_with(|c: char| c.is_ascii_digit()) && marked).then_some(version)
+}
+
+/// A dotted part as its number and its pre-release or variant mark; `None` when it is neither.
+fn split_part(part: &str) -> Option<(u128, &str)> {
+    let at = part
+        .find(|c: char| !c.is_ascii_digit())
+        .unwrap_or(part.len());
+    let (digits, mark) = part.split_at(at);
+    let numbered = |prefix: &str| {
+        mark.strip_prefix(prefix)
+            .is_some_and(|rest| rest.chars().all(|c| c.is_ascii_digit()))
+    };
+    let known = mark.is_empty()
+        || mark == "t"
+        || ["a", "b", "rc"].into_iter().any(numbered)
+        || ["-alpha", "-beta", "-rc", "-pre", "-dev", "-nightly"]
+            .into_iter()
+            .any(|prefix| mark.starts_with(prefix));
+    known
+        .then(|| digits.parse().ok())
+        .flatten()
+        .map(|number| (number, mark))
 }
 
 /// The `(operator, version)` pairs of one alternative; `None` when a part of it is not one.
@@ -70,7 +119,12 @@ fn clauses(text: &str) -> Option<Vec<(&'static str, Vec<u128>)>> {
             if matches!(part, "*" | "x" | "X") {
                 break;
             }
-            version.push(part.parse().ok()?);
+            let (number, mark) = split_part(part)?;
+            version.push(number);
+            // what follows a mark (`-beta.2`) belongs to it
+            if !mark.is_empty() {
+                break;
+            }
         }
         if version.is_empty() {
             return None;
