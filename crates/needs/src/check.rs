@@ -46,6 +46,18 @@ fn names(output: &str, version: &str) -> bool {
     })
 }
 
+/// Whether uv runs the pinned Python, which need not be the one on PATH.
+fn uv_has(host: &dyn Host, name: &str, pin: &str) -> bool {
+    matches!(name, "python" | "python3")
+        && host.which("uv")
+        && host
+            .run(
+                &["uv", "python", "find", "--no-python-downloads", pin],
+                TIMEOUT,
+            )
+            .is_some()
+}
+
 fn check_command(host: &dyn Host, need: &Need, root: &Path) -> (&'static str, String) {
     if !host.which(&need.name) {
         return (
@@ -131,16 +143,7 @@ fn check_command(host: &dyn Host, need: &Need, root: &Path) -> (&'static str, St
             format!("{shown}: {file} holds no version: {pin}"),
         ),
         matched => {
-            // uv runs a pinned Python that is not the one on PATH
-            let uv = matches!(need.name.as_str(), "python" | "python3")
-                && host.which("uv")
-                && host
-                    .run(
-                        &["uv", "python", "find", "--no-python-downloads", &pin],
-                        TIMEOUT,
-                    )
-                    .is_some();
-            if uv {
+            if uv_has(host, &need.name, &pin) {
                 ("ok", format!("{shown}; uv has {pin}, pinned by {file}"))
             } else if matched == PinMatch::Met {
                 (
