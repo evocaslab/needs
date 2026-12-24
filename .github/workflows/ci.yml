@@ -112,7 +112,7 @@ jobs:
           BASE: ${{ inputs.base }}
         run: git -c user.name=gate -c user.email=gate@localhost merge --no-edit "origin/$BASE"
       # The README top block is generated from dossier.yaml; drift fails here.
-      - uses: evocaslab/dossier@6cff083cd1c38e8095ca2726ac36bb9dbaad9325 # v0.4.0
+      - uses: evocaslab/dossier@49e09a4280c99b38f9ebed1028c5a16202c29ae6 # v0.6.0
         with:
           mode: masthead-check
 
