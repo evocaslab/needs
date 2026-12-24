@@ -23,7 +23,7 @@ dev = [
     # [testing]-[BEGIN]
     "pytest>=9.2.0",
     # Run the full suite on all CPU cores (`just q-check`).
-    "pytest-xdist>=3.8.0",
+    "pytest-xdist>=3.9.0",
     # Coverage of the full suite (`just q-check`).
     "pytest-cov>=7.1.0",
     # [testing]-[END]
@@ -32,7 +32,7 @@ dev = [
     # Pre-commit runner
     "prek>=0.6.1",
     # Main linter/formatter
-    "ruff>=0.17.6",
+    "ruff>=0.17.7",
     # [linting]-[END]
     #
     # [task]-[BEGIN]
