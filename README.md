@@ -93,13 +93,21 @@ just dev-build                                  # release build: target/release/
 
 | Command | Exit codes |
 | --- | --- |
-| `check --context <run\|develop\|test\|ci\|release> [--part P] [--network] [--json]` | 0 ok, 1 a required need is missing, 2 needs.yaml does not lint |
+| `check --context <run\|develop\|test\|ci\|release> [--part P] [--network] [--json]` | 0 ok, 1 a required need is missing or unknown, 2 needs.yaml does not lint or no need has the part |
 | `lint [--json]` | 0 ok, 1 problems |
 | `render [--check] [--setup-check FILE]` | 0 ok, 1 stale or not linked (with `--check`), 2 needs.yaml does not lint |
-| `ci [--json]` | 0 match or no workflow, 1 differences, 2 needs.yaml does not lint |
+| `ci [--json]` | 0 match or no workflow, 1 differences or a workflow that is not read, 2 needs.yaml does not lint |
 | `self-check` | 0 ok, 1 installed `needs` is older than `needs.yaml` asks for, 2 needs.yaml does not lint |
 
 Every command takes `--root` (default: the current folder).
+
+In a file that is neither TOML nor JSON, `pinned_by: file#NAME` reads the line `NAME=value`.
+
+`check` never answers `ok` for what it could not check. A tool whose version cannot be read is `unknown`, which fails
+like `MISS` (an optional one reads `opt`). With `pinned_by` the installed version has to fit the pin: a version
+(`1.2` allows `1.2.x`), a range (`>=1.2,<2`, `^1 || ^3`), a channel name (any version fits) or a `packageManager`
+value (the major version has to fit). A commit hash fits when the tool prints its first seven characters. A Python that `uv` has for the pin counts, and `rustfmt` and clippy are compared
+by the version of `rustc`.
 
 `render` writes the needs table to `docs/needs.md`, with an icon and a word for each kind and level, and links it
 from the README; `render --check` fails when the table is stale or the link is gone (0.2.0 on). A README that

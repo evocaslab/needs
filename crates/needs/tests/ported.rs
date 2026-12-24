@@ -96,8 +96,8 @@ impl Host for FakeHost {
     fn env(&self, name: &str) -> Option<String> {
         self.env.get(name).map(|value| (*value).to_owned())
     }
-    fn run(&self, _argv: &[&str], _timeout: Duration) -> Option<String> {
-        None
+    fn run(&self, argv: &[&str], _timeout: Duration) -> Option<String> {
+        (argv.last() == Some(&"--version")).then(|| format!("{} 2.0.0\n", argv.join(" ")))
     }
     fn render_node(&self) -> Option<bool> {
         None

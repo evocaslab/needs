@@ -1,11 +1,109 @@
 //! `pinned_by`: the version a native pin file holds (`needs.py`'s `read_pin`, without the file read).
 //!
 //! `*.toml` and `*.json` files are walked by the dotted key after `#`; `rust-toolchain.toml` defaults to
-//! `toolchain.channel`; any other file yields its first non-empty line that does not start with `#`.
+//! `toolchain.channel`; any other file yields the value of the `key=value` line, or without a key its first non-empty
+//! line that does not start with `#`.
 //! Values print as Python's `str()` (`True`, `1.0`, `2026-11-01 10:00:00+00:00`).
 //! toml 1.x: `toml_datetime::Time.second` is an `Option` (TOML 1.1 lets it be left out).
 
 use crate::py;
+
+/// How an installed version stands against the value of a pin.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PinMatch {
+    /// The version is one the pin allows, or the pin names a channel.
+    Met,
+    /// The pin asks for another version.
+    Other,
+    /// The value holds no version to compare with.
+    NoVersion,
+}
+
+/// Names a pin can give instead of a version; any installed version meets one.
+const CHANNELS: [&str; 6] = ["stable", "beta", "nightly", "lts", "latest", "system"];
+const OPERATORS: [&str; 10] = [">=", "<=", "==", "~=", "!=", ">", "<", "=", "^", "~"];
+
+/// Compare an installed version with a pin: `1.2`, `==1.2.*`, `>=1.2,<2`, `^1 || ^3`, `name@1.2.3+hash` or a
+/// channel. A plain version asks for the parts it names; with `major_only` (a package manager, which switches to the
+/// pinned release itself) only for its first part.
+#[must_use]
+pub fn pin_match(pin: &str, found: &[u128], major_only: bool) -> PinMatch {
+    let pin = pin.trim();
+    if CHANNELS.iter().any(|channel| pin.starts_with(channel)) {
+        return PinMatch::Met;
+    }
+    let pin = pin.rsplit_once('@').map_or(pin, |(_, version)| version);
+    let pin = pin.split_once('+').map_or(pin, |(version, _)| version);
+    let mut met = false;
+    for alternative in pin.split("||") {
+        let Some(clauses) = clauses(alternative) else {
+            return PinMatch::NoVersion;
+        };
+        met |= clauses.iter().all(|(operator, wanted)| {
+            if major_only {
+                wanted.first() == found.first()
+            } else {
+                meets(operator, wanted, found)
+            }
+        });
+    }
+    if met { PinMatch::Met } else { PinMatch::Other }
+}
+
+/// The `(operator, version)` pairs of one alternative; `None` when a part of it is not one.
+fn clauses(text: &str) -> Option<Vec<(&'static str, Vec<u128>)>> {
+    let mut out = Vec::new();
+    let mut pending = "";
+    for word in text.split([',', ' ']).filter(|word| !word.is_empty()) {
+        let operator = OPERATORS
+            .into_iter()
+            .find(|operator| word.starts_with(operator))
+            .unwrap_or(pending);
+        let rest = word.trim_start_matches(['>', '<', '=', '~', '!', '^']);
+        if rest.is_empty() {
+            pending = operator;
+            continue;
+        }
+        pending = "";
+        let mut version = Vec::new();
+        for part in rest.strip_prefix('v').unwrap_or(rest).split('.') {
+            if matches!(part, "*" | "x" | "X") {
+                break;
+            }
+            version.push(part.parse().ok()?);
+        }
+        if version.is_empty() {
+            return None;
+        }
+        out.push((operator, version));
+    }
+    (!out.is_empty() && pending.is_empty()).then_some(out)
+}
+
+fn meets(operator: &str, wanted: &[u128], found: &[u128]) -> bool {
+    let len = wanted.len().max(found.len());
+    let padded = |version: &[u128]| {
+        let mut out = version.to_vec();
+        out.resize(len, 0);
+        out
+    };
+    let (have, want) = (padded(found), padded(wanted));
+    let same = |parts: usize| have.iter().take(parts).eq(wanted.iter().take(parts));
+    match operator {
+        ">=" => have >= want,
+        "<=" => have <= want,
+        ">" => have > want,
+        "<" => have < want,
+        "!=" => !same(wanted.len()),
+        "^" => {
+            let first = wanted.iter().position(|part| *part > 0);
+            have >= want && same(first.map_or(wanted.len(), |at| at + 1))
+        }
+        "~" => have >= want && same(wanted.len().min(2)),
+        "~=" => have >= want && same(wanted.len().saturating_sub(1).max(1)),
+        _ => same(wanted.len()),
+    }
+}
 
 /// Split `file#key.path` into the file and the key path.
 #[must_use]
@@ -44,12 +142,39 @@ pub fn pin_value(file_name: &str, key: &str, content: &str) -> Option<String> {
             }
             json_text(&value)?
         }
-        _ => py::splitlines(&content)
+        _ if key.is_empty() => py::splitlines(&content)
             .into_iter()
             .find(|line| !py::strip(line).is_empty() && !line.starts_with('#'))
             .map(|line| py::strip(line).to_owned())?,
+        _ => assigned(&content, key)?,
     };
     (!value.is_empty()).then_some(value)
+}
+
+/// The value of the shell-style assignment `key=value` (also after `export` or `readonly`), without its quotes.
+fn assigned(content: &str, key: &str) -> Option<String> {
+    py::splitlines(content).into_iter().find_map(|line| {
+        let line = py::strip(line);
+        let line = ["export ", "readonly "]
+            .into_iter()
+            .find_map(|word| line.strip_prefix(word))
+            .unwrap_or(line);
+        let value = line.strip_prefix(key)?.strip_prefix('=')?;
+        let value = match value.chars().next()? {
+            quote @ ('"' | '\'') => value.get(1..)?.split(quote).next()?,
+            _ => value.split_whitespace().next()?,
+        };
+        Some(value.to_owned())
+    })
+}
+
+/// The commit a pin names, when its value is one and not a version: seven or more hex digits, a letter among them.
+#[must_use]
+pub fn commit_of(pin: &str) -> Option<&str> {
+    let hex = pin.len() >= 7
+        && pin.bytes().all(|byte| byte.is_ascii_hexdigit())
+        && pin.bytes().any(|byte| byte.is_ascii_alphabetic());
+    hex.then(|| pin.get(..7)).flatten()
 }
 
 /// Python's `Path.suffix` without the dot (none for a dot file such as `.toml`).
