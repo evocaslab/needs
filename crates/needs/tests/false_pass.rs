@@ -1,0 +1,225 @@
+//! Cases where `needs` answered ok for what it had not checked.
+
+use std::collections::BTreeMap;
+use std::path::Path;
+use std::time::Duration;
+
+use needs::check::check_needs;
+use needs::host::Host;
+use needs::repo::load_needs;
+use needs_core::report::Row;
+
+/// A Linux machine where each command line in `outputs` succeeds with that text and every other one fails.
+struct Machine {
+    outputs: BTreeMap<&'static str, &'static str>,
+}
+
+impl Machine {
+    fn new(outputs: &[(&'static str, &'static str)]) -> Self {
+        Self {
+            outputs: outputs.iter().copied().collect(),
+        }
+    }
+}
+
+impl Host for Machine {
+    fn os(&self) -> &str {
+        "linux"
+    }
+    fn which(&self, name: &str) -> bool {
+        self.outputs
+            .keys()
+            .any(|line| line.split(' ').next() == Some(name))
+    }
+    fn env(&self, _name: &str) -> Option<String> {
+        None
+    }
+    fn run(&self, argv: &[&str], _timeout: Duration) -> Option<String> {
+        self.outputs
+            .get(argv.join(" ").as_str())
+            .map(|text| (*text).to_owned())
+    }
+    fn render_node(&self) -> Option<bool> {
+        None
+    }
+    fn head(&self, _url: &str) -> bool {
+        false
+    }
+}
+
+#[expect(
+    clippy::unwrap_used,
+    reason = "test setup: a failed write fails the test"
+)]
+fn write(path: &Path, text: &str) {
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(path, text).unwrap();
+}
+
+/// One required tool with the extra line `key`, checked in `develop`.
+fn row(root: &Path, machine: &Machine, name: &str, key: &str) -> Row {
+    write(
+        &root.join("needs.yaml"),
+        &format!(
+            "version: 1\nneeds:\n  - kind: tool\n    name: {name}\n    contexts: [develop]\n    \
+             level: required\n    why: build\n    check: command\n    {key}\n"
+        ),
+    );
+    let (needs, problems) = load_needs(root);
+    assert_eq!(problems, Vec::<String>::new());
+    let mut rows = check_needs(machine, &needs, root, "develop", "", false);
+    assert_eq!(rows.len(), 1);
+    rows.remove(0)
+}
+
+#[expect(
+    clippy::unwrap_used,
+    reason = "test setup: a failed temp folder fails the test"
+)]
+fn state(machine: &Machine, name: &str, key: &str, files: &[(&str, &str)]) -> String {
+    let dir = tempfile::tempdir().unwrap();
+    for (file, text) in files {
+        write(&dir.path().join(file), text);
+    }
+    row(dir.path(), machine, name, key).state
+}
+
+#[test]
+fn a_version_that_cannot_be_read_is_unknown() {
+    let broken = Machine::new(&[("tool -h", "")]);
+    assert_eq!(state(&broken, "tool", "min: \"9.0\"", &[]), "unknown");
+    assert_eq!(state(&broken, "tool", "fix: install it", &[]), "unknown");
+    let silent = Machine::new(&[("tool --version", "a tool\n")]);
+    assert_eq!(state(&silent, "tool", "min: \"9.0\"", &[]), "unknown");
+}
+
+#[test]
+fn a_tool_with_another_version_option_is_read() {
+    let ssh = Machine::new(&[("ssh -V", "OpenSSH_10.0p2\n")]);
+    assert_eq!(state(&ssh, "ssh", "min: \"9.0\"", &[]), "ok");
+    let cargo = Machine::new(&[("cargo-mutants mutants --version", "cargo-mutants 27.1.0\n")]);
+    assert_eq!(state(&cargo, "cargo-mutants", "fix: x", &[]), "ok");
+    let keygen = Machine::new(&[("ssh-keygen -h", "")]);
+    assert_eq!(state(&keygen, "ssh-keygen", "fix: x", &[]), "ok");
+}
+
+#[test]
+fn a_version_other_than_the_pinned_one_is_missing() {
+    let machine = Machine::new(&[("oldtool --version", "oldtool 1.0.0\n")]);
+    let key = "pinned_by: .tool-version";
+    let pinned = |text| state(&machine, "oldtool", key, &[(".tool-version", text)]);
+    assert_eq!(pinned("2.5.0\n"), "MISS");
+    assert_eq!(pinned("1.0.1\n"), "MISS");
+    assert_eq!(pinned(">=1.1\n"), "MISS");
+    assert_eq!(pinned(">=0.9,<1.0\n"), "MISS");
+    assert_eq!(pinned("1.0.0\n"), "ok");
+    assert_eq!(pinned("1\n"), "ok");
+    assert_eq!(pinned(">= 0.9, < 2\n"), "ok");
+    assert_eq!(pinned("^1.0 || ^3\n"), "ok");
+    assert_eq!(pinned("stable\n"), "ok");
+    assert_eq!(pinned("lockfileVersion: '9.0'\n"), "unknown");
+}
+
+#[test]
+fn a_pin_of_a_package_manager_asks_for_its_major_version() {
+    let machine = Machine::new(&[("pnpm --version", "12.21.0\n")]);
+    let key = "pinned_by: package.json#packageManager";
+    let pinned = |text| state(&machine, "pnpm", key, &[("package.json", text)]);
+    assert_eq!(
+        pinned(r#"{"packageManager": "pnpm@12.15.0+sha512.ab"}"#),
+        "ok"
+    );
+    assert_eq!(pinned(r#"{"packageManager": "pnpm@11.0.0"}"#), "MISS");
+}
+
+#[test]
+fn a_toolchain_pin_of_a_component_is_compared_with_rustc() {
+    let machine = Machine::new(&[
+        ("rustfmt --version", "rustfmt 1.11.0-stable\n"),
+        ("rustc --version", "rustc 1.100.0\n"),
+    ]);
+    let key = "pinned_by: rust-toolchain.toml";
+    let pinned = |text| state(&machine, "rustfmt", key, &[("rust-toolchain.toml", text)]);
+    assert_eq!(pinned("[toolchain]\nchannel = \"1.100.0\"\n"), "ok");
+    assert_eq!(pinned("[toolchain]\nchannel = \"1.99.0\"\n"), "MISS");
+}
+
+#[test]
+fn a_python_that_uv_provides_meets_its_pin() {
+    let key = "pinned_by: .python-version";
+    let files = [(".python-version", "3.13.2\n")];
+    let system = Machine::new(&[("python --version", "Python 3.14.0\n")]);
+    assert_eq!(state(&system, "python", key, &files), "MISS");
+    let uv = Machine::new(&[
+        ("python --version", "Python 3.14.0\n"),
+        ("uv python find --no-python-downloads 3.13.2", "/x/python\n"),
+    ]);
+    assert_eq!(state(&uv, "python", key, &files), "ok");
+}
+
+/// Run the command line: (exit code, stdout then stderr).
+#[expect(
+    clippy::unwrap_used,
+    reason = "test helper: a write to a Vec or non-UTF-8 output fails the test"
+)]
+fn cli(root: &Path, args: &[&str]) -> (u8, String) {
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    let root = root.to_str().unwrap();
+    let line = std::iter::once("needs")
+        .chain(args.iter().copied())
+        .chain(["--root", root]);
+    let machine = Machine::new(&[("tool -h", "")]);
+    let code = needs::cli::run(line, &machine, &mut out, &mut err).unwrap();
+    out.extend(err);
+    (code, String::from_utf8(out).unwrap())
+}
+
+const PARTS: &str = "\
+version: 1
+needs:
+  - {kind: tool, name: tool, part: web, contexts: [develop], level: required, why: build, check: command}
+  - {kind: tool, name: extra, part: api, contexts: [ci], level: optional, why: build, fallback: skip, check: command}
+";
+
+#[expect(
+    clippy::unwrap_used,
+    reason = "test setup: a failed temp folder fails the test"
+)]
+fn repo(needs: &str) -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    write(&dir.path().join("needs.yaml"), needs);
+    dir
+}
+
+#[test]
+fn an_unknown_version_fails_the_check() {
+    let dir = repo(PARTS);
+    let (code, out) = cli(dir.path(), &["check", "--context", "develop"]);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("1 needs, 0 missing, 1 unknown"), "{out}");
+}
+
+#[test]
+fn a_part_that_no_need_has_is_refused() {
+    let dir = repo(PARTS);
+    let (code, out) = cli(dir.path(), &["check", "--context", "ci", "--part", "wbe"]);
+    assert_eq!(code, 2, "{out}");
+    assert!(out.contains("`wbe`") && out.contains("api, web"), "{out}");
+    let (code, out) = cli(dir.path(), &["check", "--context", "ci", "--part", "web"]);
+    assert_eq!(code, 0, "{out}");
+}
+
+#[test]
+fn a_workflow_that_is_not_read_is_unknown() {
+    let dir = repo("version: 1\nneeds: []\n");
+    write(
+        &dir.path().join(".github/workflows/ci.yml"),
+        "jobs:\n  a: [unclosed\n",
+    );
+    let (code, out) = cli(dir.path(), &["ci"]);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("ci.yml: not read"), "{out}");
+    let (code, out) = cli(dir.path(), &["ci", "--json"]);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains(r#""state": "unknown""#), "{out}");
+}
