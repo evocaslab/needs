@@ -48,9 +48,9 @@ jobs:
       - name: Dry run of both crates, as publish-crates calls them
         run: cargo publish --dry-run --locked -p evocaslab-needs-core -p evocaslab-needs
       # The links in README.registry.md name this tag: each one of this repository must answer before anything is
-      # published. dossier v0.3.0, pinned by commit.
+      # published. dossier v0.6.0, pinned by commit.
       - run: >-
-          pipx run --spec git+https://github.com/evocaslab/dossier@4c586b3404e4a440ac471e948def53f5fd0df7ae
+          pipx run --spec git+https://github.com/evocaslab/dossier@49e09a4280c99b38f9ebed1028c5a16202c29ae6
           dossier registry --live
 
   wheels:
