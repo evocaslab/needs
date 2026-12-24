@@ -23,7 +23,7 @@ impl Machine {
 }
 
 impl Host for Machine {
-    fn os(&self) -> &str {
+    fn os(&self) -> &'static str {
         "linux"
     }
     fn which(&self, name: &str) -> bool {
