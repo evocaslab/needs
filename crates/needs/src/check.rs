@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use needs_core::model::{Need, version_tuple};
+use needs_core::model::{Need, version_at_least, version_tuple};
 use needs_core::pin::{PinMatch, commit_of, pin_match, pre_release, split_pin};
 use needs_core::py;
 use needs_core::report::Row;
@@ -69,7 +69,7 @@ fn check_command(host: &dyn Host, need: &Need, root: &Path) -> (&'static str, St
             },
         );
     }
-    let (file, key) = split_pin(&need.pinned_by);
+    let (file, _) = split_pin(&need.pinned_by);
     let folder = (!file.is_empty())
         .then(|| root.join(file))
         .and_then(|path| path.parent().map(Path::to_path_buf));
@@ -95,14 +95,39 @@ fn check_command(host: &dyn Host, need: &Need, root: &Path) -> (&'static str, St
     let Some(found) = version_tuple(&output) else {
         return ("unknown", format!("{shown}: no version in the answer"));
     };
-    if let Some(minimum) = version_tuple(&need.minimum)
-        && found < minimum
-    {
-        return ("MISS", format!("{shown}: needs at least {}", need.minimum));
+    if !need.minimum.is_empty() {
+        match version_at_least(&output, &need.minimum) {
+            Some(true) => {}
+            Some(false) => {
+                return ("MISS", format!("{shown}: needs at least {}", need.minimum));
+            }
+            None => {
+                return (
+                    "unknown",
+                    format!("{shown}: the minimum {} holds no version", need.minimum),
+                );
+            }
+        }
     }
     if need.pinned_by.is_empty() {
         return ("ok", shown);
     }
+    check_pin(host, need, root, (found, output), &shown)
+}
+
+/// Compare the answer of a tool with the pin that `pinned_by` names.
+fn check_pin(
+    host: &dyn Host,
+    need: &Need,
+    root: &Path,
+    (found, output): (Vec<u128>, String),
+    shown: &str,
+) -> (&'static str, String) {
+    let (file, key) = split_pin(&need.pinned_by);
+    let folder = (!file.is_empty())
+        .then(|| root.join(file))
+        .and_then(|path| path.parent().map(Path::to_path_buf));
+    let folder = folder.as_deref();
     let Some(pin) = read_pin(root, &need.pinned_by) else {
         return ("unknown", format!("{shown}: {file} cannot be read"));
     };
@@ -111,12 +136,14 @@ fn check_command(host: &dyn Host, need: &Need, root: &Path) -> (&'static str, St
         need.name.as_str(),
         "rustfmt" | "cargo-clippy" | "clippy-driver"
     ) && file.contains("rust-toolchain");
-    let found = if component {
-        probe(host, "rustc", folder).and_then(|output| version_tuple(&output))
+    let answer = if component {
+        probe(host, "rustc", folder)
+            .and_then(|output| version_tuple(&output).map(|found| (found, output)))
     } else {
-        Some(found)
+        Some((found, output))
     };
-    let Some(found) = found else {
+    // what a pin is compared with: the version and the words of the same answer
+    let Some((found, output)) = answer else {
         return (
             "unknown",
             format!("{shown}: the toolchain version is not known"),
@@ -157,6 +184,13 @@ fn check_command(host: &dyn Host, need: &Need, root: &Path) -> (&'static str, St
     }
 }
 
+/// Whether `dpkg -s` says the package is installed: it also exits 0 for one that was removed and left its config.
+fn dpkg_installed(answer: &str) -> bool {
+    answer
+        .lines()
+        .any(|line| line.starts_with("Status:") && line.ends_with(" ok installed"))
+}
+
 fn check_package(host: &dyn Host, need: &Need) -> (Option<bool>, String) {
     let probes: [(&str, &[String], [&str; 2]); 3] = [
         ("apt", &need.apt, ["dpkg", "-s"]),
@@ -167,7 +201,11 @@ fn check_package(host: &dyn Host, need: &Need) -> (Option<bool>, String) {
         if !packages.is_empty() && host.which(argv[0]) {
             let missing: Vec<&str> = packages
                 .iter()
-                .filter(|p| host.run(&[argv[0], argv[1], p.as_str()], TIMEOUT).is_none())
+                .filter(|p| {
+                    !host
+                        .run(&[argv[0], argv[1], p.as_str()], TIMEOUT)
+                        .is_some_and(|answer| manager != "apt" || dpkg_installed(&answer))
+                })
                 .map(String::as_str)
                 .collect();
             if missing.is_empty() {
@@ -272,18 +310,26 @@ fn check_service(host: &dyn Host, need: &Need) -> (bool, String) {
 }
 
 fn check_url(host: &dyn Host, need: &Need) -> (bool, String) {
-    let Some(host_name) = need.hosts.first() else {
+    if need.hosts.is_empty() {
         return (true, "no host".to_owned());
-    };
-    let url = if host_name.contains("://") {
-        host_name.clone()
+    }
+    let unreachable: Vec<&str> = need
+        .hosts
+        .iter()
+        .filter(|name| {
+            let url = if name.contains("://") {
+                (*name).clone()
+            } else {
+                format!("https://{name}")
+            };
+            !host.head(&url)
+        })
+        .map(String::as_str)
+        .collect();
+    if unreachable.is_empty() {
+        (true, format!("{} reachable", need.hosts.join(", ")))
     } else {
-        format!("https://{host_name}")
-    };
-    if host.head(&url) {
-        (true, format!("{host_name} reachable"))
-    } else {
-        (false, format!("{host_name} not reachable"))
+        (false, format!("{} not reachable", unreachable.join(", ")))
     }
 }
 
@@ -340,12 +386,13 @@ fn evaluate(host: &dyn Host, need: &Need, root: &Path, network: bool) -> (String
             (Outcome::Found(Some(unset.is_empty())), detail)
         }
         "file" => {
-            let relative = if need.path.is_empty() {
-                root.to_path_buf()
+            let path = expand_user(&need.path);
+            // a relative path is under the root, never under the folder the command runs in
+            let exists = if path.is_absolute() {
+                path.exists()
             } else {
-                root.join(&need.path)
+                root.join(&need.path).exists()
             };
-            let exists = expand_user(&need.path).exists() || relative.exists();
             (Outcome::Found(Some(exists)), need.path.clone())
         }
         "url" if network => {

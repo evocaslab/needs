@@ -75,10 +75,14 @@ static TOOLSET_VERSION: LazyLock<Regex> = LazyLock::new(|| anchored(r"\d{4}\.\d{
 static VERSION_NUMBER: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"[0-9]+(?:\.[0-9]+)*").unwrap_or_else(|_| never()));
 
-/// The first dotted version in the text (parts past `u128` saturate).
+/// The first version in the text: a dotted number, or a whole number that is not part of a name (the `4` of `m4`
+/// is none, the `18` of `v18` is one). A whole number on a copyright line is a year. Parts past `u128` saturate.
 #[must_use]
 pub fn version_tuple(text: &str) -> Option<Vec<u128>> {
-    let found = VERSION_NUMBER.find(text)?;
+    let found = VERSION_NUMBER.find_iter(text).find(|found| {
+        found.as_str().contains('.')
+            || !(in_a_name(text.get(..found.start())) || on_copyright_line(text, found.start()))
+    })?;
     Some(
         found
             .as_str()
@@ -86,6 +90,23 @@ pub fn version_tuple(text: &str) -> Option<Vec<u128>> {
             .map(|part| part.parse().unwrap_or(u128::MAX))
             .collect(),
     )
+}
+
+/// Whether the line around byte `at` says "Copyright".
+fn on_copyright_line(text: &str, at: usize) -> bool {
+    let before = text.get(..at).and_then(|t| t.rsplit('\n').next());
+    let after = text.get(at..).and_then(|t| t.split('\n').next());
+    [before.unwrap_or_default(), after.unwrap_or_default()]
+        .concat()
+        .to_ascii_lowercase()
+        .contains("copyright")
+}
+
+/// Whether a number after `before` belongs to a word: `sha256`, `x86_64`; the `v` of `v18` does not count.
+fn in_a_name(before: Option<&str>) -> bool {
+    let before = before.unwrap_or_default();
+    let before = before.strip_suffix(['v', 'V']).unwrap_or(before);
+    before.ends_with(|c: char| c.is_alphanumeric() || c == '_')
 }
 
 /// Whether `installed` is at least `required` (dotted numeric versions, trailing zeros padded).
@@ -497,6 +518,25 @@ mod tests {
         assert_eq!(version_at_least("0.1.2", "0.2.0"), Some(false));
         assert_eq!(version_at_least("0.2.0", "1.0.0"), Some(false));
         assert_eq!(version_at_least("0.2.0", "latest"), None);
+    }
+
+    #[test]
+    fn a_digit_in_a_name_is_not_the_version() {
+        for (output, version) in [
+            ("m4 (GNU M4) 1.4.19\n", vec![1, 4, 19]),
+            ("Z3 version 4.13.0 - 64 bit\n", vec![4, 13, 0]),
+            ("base64 (GNU coreutils) 9.4\n", vec![9, 4]),
+            ("h2load nghttp2/1.59.0\n", vec![1, 59, 0]),
+            ("openjdk 21 2023-09-19\n", vec![21]),
+            ("v18\n", vec![18]),
+            ("tool2\nversion: 3\n", vec![3]),
+            ("less 643 (PCRE2 regular expressions)\n", vec![643]),
+        ] {
+            assert_eq!(version_tuple(output), Some(version), "{output}");
+        }
+        assert_eq!(version_tuple("sha256sum (GNU coreutils)\n"), None);
+        assert_eq!(version_tuple("tool r26\nCopyright 2024\n"), None);
+        assert_eq!(version_at_least("tool r26\nCopyright 2024\n", "27"), None);
     }
 
     #[test]

@@ -42,8 +42,8 @@ impl Host for Machine {
     fn render_node(&self) -> Option<bool> {
         None
     }
-    fn head(&self, _url: &str) -> bool {
-        false
+    fn head(&self, url: &str) -> bool {
+        self.outputs.contains_key(url)
     }
 }
 
@@ -289,4 +289,77 @@ fn a_workflow_that_is_not_read_is_unknown() {
     let (code, out) = cli(dir.path(), &["ci", "--json"]);
     assert_eq!(code, 1, "{out}");
     assert!(out.contains(r#""state": "unknown""#), "{out}");
+}
+
+#[test]
+fn a_minimum_that_cannot_be_read_is_unknown_and_zeros_are_no_difference() {
+    let machine = Machine::new(&[("tool --version", "tool 2.0\n")]);
+    assert_eq!(state(&machine, "tool", "min: latest", &[]), "unknown");
+    assert_eq!(state(&machine, "tool", "min: \"2.0.0\"", &[]), "ok");
+    assert_eq!(state(&machine, "tool", "min: \"2.0.1\"", &[]), "MISS");
+}
+
+#[test]
+fn a_component_is_pinned_by_what_the_compiler_says() {
+    let machine = Machine::new(&[
+        ("rustfmt --version", "rustfmt 1.8.0-beta (abc 2025-10-01)\n"),
+        ("rustc --version", "rustc 1.91.0-beta.2 (abc 2025-10-01)\n"),
+    ]);
+    let files = [(
+        "rust-toolchain.toml",
+        "[toolchain]\nchannel = \"1.91.0-beta.2\"\n",
+    )];
+    let key = "pinned_by: rust-toolchain.toml";
+    assert_eq!(state(&machine, "rustfmt", key, &files), "ok");
+}
+
+/// The one row of a need of `kind` with the lines `keys`, checked in `develop` with the network.
+#[expect(
+    clippy::unwrap_used,
+    reason = "test setup: a failed temp folder fails the test"
+)]
+fn need_state(machine: &Machine, kind: &str, keys: &str) -> String {
+    let dir = tempfile::tempdir().unwrap();
+    write(
+        &dir.path().join("needs.yaml"),
+        &format!(
+            "version: 1\nneeds:\n  - kind: {kind}\n    name: thing\n    contexts: [develop]\n    \
+             level: required\n    why: build\n    {keys}\n"
+        ),
+    );
+    let (needs, problems) = load_needs(dir.path());
+    assert_eq!(problems, Vec::<String>::new());
+    let mut rows = check_needs(machine, &needs, dir.path(), "develop", "", true);
+    assert_eq!(rows.len(), 1);
+    rows.remove(0).state
+}
+
+#[test]
+fn a_package_that_was_removed_and_left_its_config_is_missing() {
+    let keys = "apt: [libfoo]\n    check: package";
+    for (status, want) in [
+        ("Status: deinstall ok config-files\n", "MISS"),
+        ("Status: install ok half-installed\n", "MISS"),
+        ("Status: install ok installed\n", "ok"),
+        ("Status: hold ok installed\n", "ok"),
+    ] {
+        let machine = Machine::new(&[("dpkg -s libfoo", status)]);
+        assert_eq!(need_state(&machine, "package", keys), want, "{status}");
+    }
+}
+
+#[test]
+fn a_relative_file_is_looked_for_under_the_root_only() {
+    // the tests run in the crate folder, which has a `Cargo.toml`; the root here has none
+    let keys = "path: Cargo.toml\n    check: file";
+    assert_eq!(need_state(&Machine::new(&[]), "data", keys), "MISS");
+}
+
+#[test]
+fn every_host_of_a_url_need_is_asked() {
+    let keys = "hosts: [one.example, two.example]\n    check: url";
+    let first = Machine::new(&[("https://one.example", "")]);
+    assert_eq!(need_state(&first, "network", keys), "MISS");
+    let both = Machine::new(&[("https://one.example", ""), ("https://two.example", "")]);
+    assert_eq!(need_state(&both, "network", keys), "ok");
 }
