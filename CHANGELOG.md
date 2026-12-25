@@ -5,7 +5,8 @@ All notable changes. Versions follow semver. Per-branch notes are in [docs/chang
 ## Unreleased
 
 - Changed (stricter): `needs check` asks every host of a `check: url` need, not only the first.
-- Changed (stricter): an apt package that was removed and left its configuration is `MISS`.
+- Changed (stricter): an apt package is installed only when `dpkg -s` ends its status with `installed`: one that was
+  removed and left its configuration is `MISS`, and so is one in `triggers-pending` or `triggers-awaited`.
 - Changed (stricter): a `min` that holds no version is `unknown` in `check` and fails `self-check`; `2.0` now meets
   `min: 2.0.0`.
 - Changed (stricter): the relative `path` of a `check: file` need is looked for under the repository root only.
@@ -13,7 +14,8 @@ All notable changes. Versions follow semver. Per-branch notes are in [docs/chang
 - Changed (stricter): `needs ci` also reads a second `apt-get install` after `;` on one line, so it can report more
   undeclared packages. Comments, redirections and operators stuck to a name are no longer read as packages.
 - Changed (stricter): CI's required `gate` also needs the README top block check.
-- Fixed: a digit inside a tool's name (`m4`, `Z3`) is no longer read as its version.
+- Fixed: a whole number that ends a word (the `4` of `m4`, the `256` of `sha256sum`) or stands on a copyright line is
+  no longer read as a version. A dotted number is read wherever it stands.
 - Fixed: a pinned pre-release or commit of `rustfmt` or `clippy` is looked for in the compiler's answer.
 - Fixed: a probed command whose child keeps the output open no longer hangs `needs check`; it reads `unknown`.
 

@@ -224,9 +224,14 @@ pub fn stale_blocks(
     needs: &[Need],
     setup_check: &str,
 ) -> std::io::Result<Vec<String>> {
+    // a script that was asked for must hold the block; one that was only found may go without
+    let asked = (!setup_check.is_empty()).then(|| posix_name(root, &root.join(setup_check)));
     let mut bad: Vec<String> = render(root, needs, setup_check, false)?
         .into_iter()
-        .filter(|(name, state)| (name == "README.md" && state != "current") || state == "stale")
+        .filter(|(name, state)| {
+            let needed = name == "README.md" || asked.as_ref() == Some(name);
+            (needed && state != "current") || state == "stale"
+        })
         .map(|(name, state)| format!("{name}: {state} (run needs render)"))
         .collect();
     // a script that was asked for and is not there was not checked

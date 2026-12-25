@@ -54,22 +54,71 @@ pub fn workflow_runs(content: &str) -> Vec<String> {
     runs
 }
 
-/// The packages of one command: its words up to a redirection.
+/// The line without its comment: a `#` that starts a word outside quotes.
+fn without_comment(line: &str) -> &str {
+    let mut quote = None;
+    let mut escaped = false;
+    let mut word_start = true;
+    for (at, c) in line.char_indices() {
+        if std::mem::take(&mut escaped) {
+            word_start = false;
+            continue;
+        }
+        match (quote, c) {
+            (Some(open), _) if c == open => quote = None,
+            (None | Some('"'), '\\') => escaped = true,
+            (None, '\'' | '"') => quote = Some(c),
+            (None, '#') if word_start => return line.get(..at).unwrap_or(line),
+            _ => {}
+        }
+        word_start = quote.is_none() && (c.is_whitespace() || matches!(c, ';' | '&' | '|' | '('));
+    }
+    line
+}
+
+/// The commands of a line, split at `;`, `|` and `&`; the `&` of `2>&1` or `&>` belongs to a redirection.
+fn commands(line: &str) -> Vec<&str> {
+    let mut found = Vec::new();
+    let mut start = 0;
+    let mut before = ' ';
+    let mut chars = line.char_indices().peekable();
+    while let Some((at, c)) = chars.next() {
+        let redirect =
+            c == '&' && (matches!(before, '<' | '>') || chars.peek().is_some_and(|n| n.1 == '>'));
+        if matches!(c, ';' | '|' | '&') && !redirect {
+            found.extend(line.get(start..at));
+            start = at + 1;
+        }
+        before = c;
+    }
+    found.extend(line.get(start..));
+    found
+}
+
+/// The packages of one command: its words, without redirections and their targets.
 fn add_installed(command: &str, found: &mut BTreeSet<String>) {
     let Some(rest) = APT_INSTALL.captures(command).and_then(|c| c.get(1)) else {
         return;
     };
+    let mut target_next = false;
     for token in py::split_words(rest.as_str()) {
-        let (word, redirected) = token
-            .split_once(['<', '>'])
-            .map_or((token, false), |(word, _)| (word, true));
-        // the `2` of `2>` names a stream
-        let stream = redirected && word.bytes().all(|b| b.is_ascii_digit());
-        if !stream && !word.is_empty() && !word.starts_with('-') && !word.contains('$') {
-            found.insert(word.to_owned());
+        if std::mem::take(&mut target_next) {
+            continue;
         }
-        if redirected {
-            break;
+        let word = match token.find(['<', '>']) {
+            Some(at) => {
+                let (word, redirection) = token.split_at(at);
+                target_next = redirection.trim_start_matches(['<', '>', '&']).is_empty();
+                // the `2` of `2>` names a stream
+                if word.bytes().all(|b| b.is_ascii_digit()) {
+                    continue;
+                }
+                word
+            }
+            None => token,
+        };
+        if !word.is_empty() && !word.starts_with('-') && !word.contains('$') {
+            found.insert(word.to_owned());
         }
     }
 }

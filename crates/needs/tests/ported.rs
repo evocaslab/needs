@@ -694,6 +694,10 @@ fn render_check_verifies_the_named_setup_check_script() {
     let (code, out) = cli(&check);
     assert_eq!(code, 1, "{out}");
     assert!(out.contains("check.sh: stale"), "{out}");
+    write(&script, "echo no block here\n");
+    let (code, out) = cli(&check);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("check.sh: no-block"), "{out}");
 }
 
 #[test]
