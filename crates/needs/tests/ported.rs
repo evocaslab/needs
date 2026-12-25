@@ -667,10 +667,6 @@ fn toolset_and_override_lint() {
 }
 
 #[test]
-#[expect(
-    clippy::unwrap_used,
-    reason = "test setup: a failed temp folder fails the test"
-)]
 fn render_check_verifies_the_named_setup_check_script() {
     let dir = tempfile::tempdir().unwrap();
     let root = repo(
@@ -701,10 +697,6 @@ fn render_check_verifies_the_named_setup_check_script() {
 }
 
 #[test]
-#[expect(
-    clippy::unwrap_used,
-    reason = "test setup: a failed temp folder fails the test"
-)]
 fn self_check_fails_on_a_minimum_it_cannot_read() {
     let dir = tempfile::tempdir().unwrap();
     let root = repo(

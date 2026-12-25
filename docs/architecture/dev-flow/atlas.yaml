@@ -1,5 +1,6 @@
 # needs' path from commit to a published release as an Atlas model (HQ practices/dev-flow.md). Hand-written until a
 # generator exists. An element tagged `absent` is a tier the repo does not have.
+# A review branch runs every test binary for one commit.
 format: atlas/0
 workspace: dev-flow
 title: "needs dev flow: tiers and release gate"
