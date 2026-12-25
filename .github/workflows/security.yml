@@ -1,0 +1,49 @@
+# The shared security check of evocaslab/.github: osv-scanner, zizmor and gitleaks, weekly and when a lockfile, a
+# workflow or the accepted list changes. Findings are under the Security tab; the log holds counts only. An accepted
+# OSV advisory goes into a root osv-scanner.toml with a reason and an ignoreUntil date (at most 90 days ahead).
+name: security
+
+on:
+  schedule:
+    - cron: "40 7 * * 1" # Monday, UTC
+  push:
+    branches: [main]
+    paths:
+      - "**/Cargo.lock"
+      - "**/uv.lock"
+      - "**/poetry.lock"
+      - "**/pnpm-lock.yaml"
+      - "**/package-lock.json"
+      - "**/yarn.lock"
+      - "**/bun.lock"
+      - "**/requirements.txt"
+      - ".github/workflows/**"
+      - "**/action.yml"
+      - "osv-scanner.toml"
+  pull_request:
+    paths:
+      - "**/Cargo.lock"
+      - "**/uv.lock"
+      - "**/poetry.lock"
+      - "**/pnpm-lock.yaml"
+      - "**/package-lock.json"
+      - "**/yarn.lock"
+      - "**/bun.lock"
+      - "**/requirements.txt"
+      - ".github/workflows/**"
+      - "**/action.yml"
+      - "osv-scanner.toml"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  security:
+    permissions:
+      contents: read
+      security-events: write
+    uses: evocaslab/.github/.github/workflows/security.yml@352a7aeee4296210b2ba7688d8092afd120cb0d0 # main

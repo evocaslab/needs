@@ -3,4 +3,4 @@ kind: component
 name: "T4 nightly"
 tags: [tier]
 lane: Nightly
-description: ".github/workflows/nightly.yml, daily on main (GitHub-hosted): just q-check (with cargo-deny against current advisories) and just q-secrets. Weekly Dependabot bumps."
+description: ".github/workflows/nightly.yml, daily on main (GitHub-hosted): just q-check (with cargo-deny against current advisories) and just q-secrets. Weekly Dependabot bumps. .github/workflows/security.yml, weekly and on a lockfile or workflow change: the shared security check (findings on the Security tab)."
