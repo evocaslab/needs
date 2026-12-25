@@ -142,3 +142,29 @@ fn drain(mut pipe: impl Read + Send + 'static) -> thread::JoinHandle<Vec<u8>> {
         buffer
     })
 }
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+
+    /// What a command answers whose own child keeps the pipes open, and how long that took.
+    fn run(script: &str) -> (Option<String>, Duration) {
+        let started = Instant::now();
+        let answer = run_with_timeout(&["sh", "-c", script], None, Duration::from_secs(2));
+        (answer, started.elapsed())
+    }
+
+    #[test]
+    fn a_child_that_keeps_the_pipes_does_not_hold_up_the_answer() {
+        for script in [
+            "sleep 20 & echo 1.0; exit 1",
+            "sleep 20 & echo 1.0",
+            "sleep 20 & sleep 20",
+        ] {
+            let (answer, took) = run(script);
+            // an answer that did not end is not read as one
+            assert_eq!(answer, None, "{script}");
+            assert!(took < Duration::from_secs(10), "{script}: {took:?}");
+        }
+    }
+}

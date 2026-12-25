@@ -149,4 +149,21 @@ mod tests {
         let found: Vec<String> = apt_packages(&runs).into_iter().collect();
         assert_eq!(found, ["libbar-dev", "libfoo-dev", "x1"]);
     }
+
+    #[test]
+    fn a_comment_installs_nothing_and_a_command_ends_at_its_operator() {
+        let runs = [
+            "  # sudo apt-get install -y libcomment-dev".to_owned(),
+            "apt-get install -y liba-dev; echo done".to_owned(),
+            "apt-get install -y libb-dev|| exit 1".to_owned(),
+            "apt-get install -y libc-dev&& make".to_owned(),
+            "apt-get install -y libd-dev 2>/dev/null".to_owned(),
+            "apt-get install -y libe-dev>log".to_owned(),
+        ];
+        let found: Vec<String> = apt_packages(&runs).into_iter().collect();
+        assert_eq!(
+            found,
+            ["liba-dev", "libb-dev", "libc-dev", "libd-dev", "libe-dev"]
+        );
+    }
 }

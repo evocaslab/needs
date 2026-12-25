@@ -500,6 +500,23 @@ mod tests {
     }
 
     #[test]
+    fn a_digit_in_a_name_is_not_the_version() {
+        for (output, version) in [
+            ("m4 (GNU M4) 1.4.19\n", vec![1, 4, 19]),
+            ("Z3 version 4.13.0 - 64 bit\n", vec![4, 13, 0]),
+            ("base64 (GNU coreutils) 9.4\n", vec![9, 4]),
+            ("h2load nghttp2/1.59.0\n", vec![1, 59, 0]),
+            ("openjdk 21 2023-09-19\n", vec![21]),
+            ("v18\n", vec![18]),
+            ("tool2\nversion: 3\n", vec![3]),
+            ("less 643 (PCRE2 regular expressions)\n", vec![643]),
+        ] {
+            assert_eq!(version_tuple(output), Some(version), "{output}");
+        }
+        assert_eq!(version_tuple("sha256sum (GNU coreutils)\n"), None);
+    }
+
+    #[test]
     fn display_label_spaces_lists_and_label_does_not() {
         let need = Need {
             kind: "network".to_owned(),

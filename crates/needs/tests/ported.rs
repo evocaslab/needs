@@ -665,3 +665,53 @@ fn toolset_and_override_lint() {
         "`override` needs the tool's `version`"
     ));
 }
+
+#[test]
+#[expect(
+    clippy::unwrap_used,
+    reason = "test setup: a failed temp folder fails the test"
+)]
+fn render_check_verifies_the_named_setup_check_script() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = repo(
+        dir.path(),
+        "version: 1\nneeds:\n  - kind: tool\n    name: git\n    contexts: [develop]\n    \
+         level: required\n    why: version control\n    check: command\n",
+    );
+    let root = root.to_str().unwrap();
+    write(&dir.path().join("README.md"), "# x\n");
+    let script = dir.path().join("check.sh");
+    write(&script, &format!("{SETUP_BEGIN}\n{SETUP_END}\n"));
+    let render = ["render", "--setup-check", "check.sh", "--root", root];
+    let check = [
+        "render",
+        "--check",
+        "--setup-check",
+        "check.sh",
+        "--root",
+        root,
+    ];
+    assert_eq!(cli(&render).0, 0);
+    let (code, out) = cli(&check);
+    assert_eq!(code, 0, "{out}");
+    write(&script, &format!("{SETUP_BEGIN}\nstale\n{SETUP_END}\n"));
+    let (code, out) = cli(&check);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("check.sh: stale"), "{out}");
+}
+
+#[test]
+#[expect(
+    clippy::unwrap_used,
+    reason = "test setup: a failed temp folder fails the test"
+)]
+fn self_check_fails_on_a_minimum_it_cannot_read() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = repo(
+        dir.path(),
+        "version: 1\nneeds:\n  - kind: tool\n    name: needs\n    min: latest\n    contexts: [develop]\n    \
+         level: required\n    why: checks\n    check: command\n",
+    );
+    let (code, out) = cli(&["self-check", "--root", root.to_str().unwrap()]);
+    assert_eq!(code, 1, "{out}");
+}
