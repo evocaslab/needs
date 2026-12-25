@@ -3,4 +3,4 @@ kind: component
 name: "T3 CI on main"
 tags: [tier, final]
 lane: Main
-description: "GitHub Actions ci.yml on main and pull requests: cargo fmt, clippy and test on Linux, macOS and Windows, cargo deny, and a check that the generated README top block is current (an action pinned by commit). It does not run just q-check."
+description: "GitHub Actions ci.yml on main and pull requests: cargo fmt, clippy and test on Linux, macOS and Windows, cargo deny, and a check that the generated README top block is current (an action pinned by commit). The one required check, gate, needs all of them. It does not run just q-check."

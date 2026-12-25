@@ -4,6 +4,19 @@ All notable changes. Versions follow semver. Per-branch notes are in [docs/chang
 
 ## Unreleased
 
+- Changed (stricter): `needs check` asks every host of a `check: url` need, not only the first.
+- Changed (stricter): an apt package that was removed and left its configuration is `MISS`.
+- Changed (stricter): a `min` that holds no version is `unknown` in `check` and fails `self-check`; `2.0` now meets
+  `min: 2.0.0`.
+- Changed (stricter): the relative `path` of a `check: file` need is looked for under the repository root only.
+- Changed (stricter): `needs render --check --setup-check FILE` checks that file, and reports it when it is not there.
+- Changed (stricter): `needs ci` also reads a second `apt-get install` after `;` on one line, so it can report more
+  undeclared packages. Comments, redirections and operators stuck to a name are no longer read as packages.
+- Changed (stricter): CI's required `gate` also needs the README top block check.
+- Fixed: a digit inside a tool's name (`m4`, `Z3`) is no longer read as its version.
+- Fixed: a pinned pre-release or commit of `rustfmt` or `clippy` is looked for in the compiler's answer.
+- Fixed: a probed command whose child keeps the output open no longer hangs `needs check`; it reads `unknown`.
+
 - Changed (stricter): a pin of a pre-release or variant (`3.15.0rc1`, `3.14t`, `1.91.0-beta.2`) is met only when the tool's answer says
   it, or for Python when `uv` has it; otherwise the result is `unknown`.
 - Changed (stricter): a dated channel (`nightly-2026-01-01`) is no longer met by any installed version: the result is `unknown`. Pin a

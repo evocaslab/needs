@@ -75,10 +75,13 @@ static TOOLSET_VERSION: LazyLock<Regex> = LazyLock::new(|| anchored(r"\d{4}\.\d{
 static VERSION_NUMBER: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"[0-9]+(?:\.[0-9]+)*").unwrap_or_else(|_| never()));
 
-/// The first dotted version in the text (parts past `u128` saturate).
+/// The first version in the text: a dotted number, or a whole number that is not part of a name (the `4` of `m4`
+/// is none, the `18` of `v18` is one). Parts past `u128` saturate.
 #[must_use]
 pub fn version_tuple(text: &str) -> Option<Vec<u128>> {
-    let found = VERSION_NUMBER.find(text)?;
+    let found = VERSION_NUMBER
+        .find_iter(text)
+        .find(|found| found.as_str().contains('.') || !in_a_name(text.get(..found.start())))?;
     Some(
         found
             .as_str()
@@ -86,6 +89,13 @@ pub fn version_tuple(text: &str) -> Option<Vec<u128>> {
             .map(|part| part.parse().unwrap_or(u128::MAX))
             .collect(),
     )
+}
+
+/// Whether a number after `before` belongs to a word: `sha256`, `x86_64`; the `v` of `v18` does not count.
+fn in_a_name(before: Option<&str>) -> bool {
+    let before = before.unwrap_or_default();
+    let before = before.strip_suffix(['v', 'V']).unwrap_or(before);
+    before.ends_with(|c: char| c.is_alphanumeric() || c == '_')
 }
 
 /// Whether `installed` is at least `required` (dotted numeric versions, trailing zeros padded).

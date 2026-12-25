@@ -254,7 +254,7 @@ fn command_render(
         return Ok(2);
     }
     if check {
-        let bad = repo::generated_problems(root)?;
+        let bad = repo::stale_blocks(root, &needs, setup_check)?;
         emit(
             out,
             &if bad.is_empty() {
@@ -363,7 +363,8 @@ fn command_self_check(
         return Ok(0);
     }
     for need in &required {
-        if model::version_at_least(installed, &need.minimum) == Some(false) {
+        // a minimum that cannot be read is not met
+        if model::version_at_least(installed, &need.minimum) != Some(true) {
             let hint = if need.fix.is_empty() {
                 String::new()
             } else {
@@ -372,7 +373,7 @@ fn command_self_check(
             emit(
                 out,
                 &format!(
-                    "needs {installed} is older than {NEEDS_FILE} asks for (>= {}){hint}",
+                    "needs {installed} does not meet what {NEEDS_FILE} asks for (>= {}){hint}",
                     need.minimum
                 ),
             )?;

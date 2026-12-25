@@ -3,6 +3,7 @@
 use std::io::Read;
 use std::path::Path;
 use std::process::{Command, Stdio};
+use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -27,6 +28,9 @@ pub trait Host {
     /// Whether a HEAD request to the URL answers below 400 within 5 s.
     fn head(&self, url: &str) -> bool;
 }
+
+/// How long the pipes of a command that ended at its deadline are still read.
+const DRAIN_GRACE: Duration = Duration::from_millis(500);
 
 /// This machine.
 #[derive(Debug, Default, Clone, Copy)]
@@ -120,27 +124,37 @@ fn run_with_timeout(argv: &[&str], folder: Option<&Path>, timeout: Duration) -> 
             }
         }
     };
-    let out = stdout
-        .and_then(|handle| handle.join().ok())
-        .unwrap_or_default();
-    let err = stderr
-        .and_then(|handle| handle.join().ok())
-        .unwrap_or_default();
     if !status?.success() {
         return None;
     }
+    // A child that the command left behind can hold the pipes open: that is waited for no longer than the command
+    // itself, and an answer that did not end is not read.
+    let end = deadline.max(Instant::now() + DRAIN_GRACE);
+    let read = |pipe: Option<mpsc::Receiver<Vec<u8>>>| {
+        pipe.map_or_else(
+            || Some(Vec::new()),
+            |pipe| {
+                pipe.recv_timeout(end.saturating_duration_since(Instant::now()))
+                    .ok()
+            },
+        )
+    };
+    let (out, err) = (read(stdout)?, read(stderr)?);
     // Python's text mode: decode, then universal newlines.
     let text = |bytes: &[u8]| py::universal_newlines(&String::from_utf8_lossy(bytes));
     Some(format!("{}{}", text(&out), text(&err)))
 }
 
 /// Read a pipe to its end on a thread (a read error keeps what was read, as a killed child's pipe does).
-fn drain(mut pipe: impl Read + Send + 'static) -> thread::JoinHandle<Vec<u8>> {
+fn drain(mut pipe: impl Read + Send + 'static) -> mpsc::Receiver<Vec<u8>> {
+    let (sender, receiver) = mpsc::channel();
     thread::spawn(move || {
         let mut buffer = Vec::new();
         drop(pipe.read_to_end(&mut buffer));
-        buffer
-    })
+        // nobody listens once the wait is over
+        drop(sender.send(buffer));
+    });
+    receiver
 }
 
 #[cfg(all(test, unix))]

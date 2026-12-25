@@ -9,8 +9,6 @@ use crate::model::Need;
 use crate::py;
 use crate::yaml::{self, Value};
 
-const SHELL_STOP: [&str; 8] = ["&&", "||", ";", "|", "&", ">", ">>", "2>&1"];
-
 static APT_INSTALL: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"\bapt(?:-get)?\s+(?:-\S+\s+)*install\b(.*)").unwrap_or_else(|_| never())
 });
@@ -56,6 +54,26 @@ pub fn workflow_runs(content: &str) -> Vec<String> {
     runs
 }
 
+/// The packages of one command: its words up to a redirection.
+fn add_installed(command: &str, found: &mut BTreeSet<String>) {
+    let Some(rest) = APT_INSTALL.captures(command).and_then(|c| c.get(1)) else {
+        return;
+    };
+    for token in py::split_words(rest.as_str()) {
+        let (word, redirected) = token
+            .split_once(['<', '>'])
+            .map_or((token, false), |(word, _)| (word, true));
+        // the `2` of `2>` names a stream
+        let stream = redirected && word.bytes().all(|b| b.is_ascii_digit());
+        if !stream && !word.is_empty() && !word.starts_with('-') && !word.contains('$') {
+            found.insert(word.to_owned());
+        }
+        if redirected {
+            break;
+        }
+    }
+}
+
 /// The package names installed by apt or apt-get in the scripts (variables and flags are skipped).
 #[must_use]
 pub fn apt_packages(runs: &[String]) -> BTreeSet<String> {
@@ -63,16 +81,12 @@ pub fn apt_packages(runs: &[String]) -> BTreeSet<String> {
     for script in runs {
         let joined = script.replace("\\\n", " ");
         for line in py::splitlines(&joined) {
-            let Some(rest) = APT_INSTALL.captures(line).and_then(|c| c.get(1)) else {
+            if line.trim_start().starts_with('#') {
                 continue;
-            };
-            for token in py::split_words(rest.as_str()) {
-                if SHELL_STOP.contains(&token) || token.starts_with('#') {
-                    break;
-                }
-                if !token.starts_with('-') && !token.contains('$') {
-                    found.insert(token.to_owned());
-                }
+            }
+            let code = line.split_once(" #").map_or(line, |(code, _)| code);
+            for command in code.split([';', '&', '|']) {
+                add_installed(command, &mut found);
             }
         }
     }
