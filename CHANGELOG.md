@@ -4,6 +4,15 @@ All notable changes. Versions follow semver. Per-branch notes are in [docs/chang
 
 ## Unreleased
 
+- Changed (stricter): only `lts`, `lts/*`, `stable`, `beta` and the like, alone or with a target, are channels;
+  `lts/jod` is now `unknown` and `beta-cli@3.0.0` is compared as a version. A pin with an operator that is not known
+  (`<>2`, `!1.0`) is `unknown`.
+- Changed: a package need asks `apt` or `dnf` before Homebrew on Linux, and only Homebrew on macOS.
+- Fixed: `needs ci` reads no quote as part of a package name, and nothing from what `echo` or `printf` print.
+- Fixed: in `7z 23.01` or `2to3 3.12.0` the number that heads the name is no longer read as the version.
+- Fixed: a line that starts with inline code no longer hides the README's link to the needs page, and a fence closes
+  only at its own mark.
+- Fixed: number keys in YAML are equal only when exactly equal, as in Python.
 - Changed (stricter): `needs check` asks every host of a `check: url` need, not only the first.
 - Changed (stricter): an apt package is installed only when `dpkg -s` ends its status with `installed`: one that was
   removed and left its configuration is `MISS`, and so is one in `triggers-pending` or `triggers-awaited`.

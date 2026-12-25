@@ -117,6 +117,8 @@ fn add_installed(command: &str, found: &mut BTreeSet<String>) {
             }
             None => token,
         };
+        // a package name holds no quote: `bash -c "apt-get install libfoo"`, `install 'libfoo'`
+        let word = word.trim_matches(['"', '\'']);
         if !word.is_empty() && !word.starts_with('-') && !word.contains('$') {
             found.insert(word.to_owned());
         }
@@ -131,7 +133,10 @@ pub fn apt_packages(runs: &[String]) -> BTreeSet<String> {
         let joined = script.replace("\\\n", " ");
         for line in py::splitlines(&joined) {
             for command in commands(without_comment(line)) {
-                add_installed(command, &mut found);
+                // what `echo` and `printf` print installs nothing
+                if !matches!(command.split_whitespace().next(), Some("echo" | "printf")) {
+                    add_installed(command, &mut found);
+                }
             }
         }
     }
@@ -235,6 +240,18 @@ mod tests {
         ];
         let found: Vec<String> = apt_packages(&runs).into_iter().collect();
         assert_eq!(found, ["liba-dev", "libb-dev", "libc-dev"]);
+    }
+
+    #[test]
+    fn quotes_are_not_part_of_a_package_and_echo_installs_nothing() {
+        let runs = [
+            "echo \"sudo apt-get install fake\"".to_owned(),
+            "printf 'apt install other\\n'".to_owned(),
+            "bash -c \"apt-get install -y libfoo-dev\"".to_owned(),
+            "apt-get install -y 'libbar-dev'".to_owned(),
+        ];
+        let found: Vec<String> = apt_packages(&runs).into_iter().collect();
+        assert_eq!(found, ["libbar-dev", "libfoo-dev"]);
     }
 
     #[test]

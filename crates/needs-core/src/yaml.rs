@@ -8,6 +8,7 @@
 //! Not supported (PyYAML loads them, `needs.yaml` never uses them): `!!binary`, `!!set`, `!!omap`, `!!pairs` and an
 //! anchor that refers to the node it is defined on. They are load errors here.
 
+use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
@@ -103,7 +104,8 @@ impl Mapping {
 /// Python's `==` between two hashable keys (`1 == 1.0 == True`).
 fn key_eq(a: &Value, b: &Value) -> bool {
     match (number(a), number(b)) {
-        (Some(x), Some(y)) => return (x - y).abs() < f64::EPSILON && !x.is_nan(),
+        // exact, as Python: `1e-16` is not `0`, `inf` is `inf` and `nan` is nothing
+        (Some(x), Some(y)) => return x.partial_cmp(&y) == Some(Ordering::Equal),
         (Some(_), None) | (None, Some(_)) => return false,
         (None, None) => {}
     }
@@ -202,7 +204,7 @@ impl Value {
     /// Python's `value == 1` (an int, a float or `True`).
     #[must_use]
     pub fn equals_one(&self) -> bool {
-        number(self).is_some_and(|n| (n - 1.0).abs() < f64::EPSILON)
+        number(self) == Some(1.0)
     }
 }
 
@@ -769,6 +771,14 @@ mod tests {
         let map = top("base: &b {x: 1, y: 2}\nm:\n  <<: *b\n  y: 3\n  x: 4\n  x: 5\n");
         let merged = map.get("m").and_then(Value::as_map).unwrap();
         assert_eq!(merged.py_repr_for_test(), "{'x': 5, 'y': 3}");
+    }
+
+    #[test]
+    fn number_keys_are_equal_only_when_exactly_equal() {
+        let map = top("0: a\n1.0e-17: b\n.inf: c\n.inf: d\n");
+        assert_eq!(map.py_repr_for_test(), "{0: 'a', 1e-17: 'b', inf: 'd'}");
+        assert!(!Value::Float(0.999_999_999_999_999_9).equals_one());
+        assert!(Value::Int(1).equals_one());
     }
 
     #[test]

@@ -192,11 +192,16 @@ fn dpkg_installed(answer: &str) -> bool {
 }
 
 fn check_package(host: &dyn Host, need: &Need) -> (Option<bool>, String) {
-    let probes: [(&str, &[String], [&str; 2]); 3] = [
-        ("apt", &need.apt, ["dpkg", "-s"]),
-        ("brew", &need.brew, ["brew", "list"]),
-        ("dnf", &need.dnf, ["rpm", "-q"]),
-    ];
+    let apt: (&str, &[String], [&str; 2]) = ("apt", &need.apt, ["dpkg", "-s"]);
+    let dnf: (&str, &[String], [&str; 2]) = ("dnf", &need.dnf, ["rpm", "-q"]);
+    let brew: (&str, &[String], [&str; 2]) = ("brew", &need.brew, ["brew", "list"]);
+    // The system's own manager answers first: a `dpkg` on macOS is a Homebrew tool, not what installs there, and
+    // Homebrew on Linux must not answer before the distribution.
+    let probes = if host.os() == "macos" {
+        vec![brew]
+    } else {
+        vec![apt, dnf, brew]
+    };
     for (manager, packages, argv) in probes {
         if !packages.is_empty() && host.which(argv[0]) {
             let missing: Vec<&str> = packages

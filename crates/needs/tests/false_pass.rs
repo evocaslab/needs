@@ -349,6 +349,13 @@ fn a_package_that_was_removed_and_left_its_config_is_missing() {
 }
 
 #[test]
+fn the_distribution_answers_before_homebrew() {
+    let keys = "brew: [foo]\n    dnf: [libfoo-devel]\n    check: package";
+    let machine = Machine::new(&[("rpm -q libfoo-devel", ""), ("brew --version", "")]);
+    assert_eq!(need_state(&machine, "package", keys), "ok");
+}
+
+#[test]
 fn a_relative_file_is_looked_for_under_the_root_only() {
     // the tests run in the crate folder, which has a `Cargo.toml`; the root here has none
     let keys = "path: Cargo.toml\n    check: file";
