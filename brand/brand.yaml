@@ -1,6 +1,7 @@
 # Brand source of truth for the needs CLI. Masters hold light colours only; `brandforge build` writes the dark, mono,
 # favicon and PNG files into generated/. The name lives in brand.config.json.
 schema: 1
+profile: cli
 
 languages:
   - {code: en, label: Eng, name: English}
