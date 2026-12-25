@@ -364,7 +364,13 @@ fn command_self_check(
     }
     for need in &required {
         // a minimum that cannot be read is not met
-        if model::version_at_least(installed, &need.minimum) != Some(true) {
+        let met = model::version_at_least(installed, &need.minimum);
+        if met != Some(true) {
+            let what = if met.is_some() {
+                "is older than"
+            } else {
+                "cannot be compared with the minimum"
+            };
             let hint = if need.fix.is_empty() {
                 String::new()
             } else {
@@ -373,7 +379,7 @@ fn command_self_check(
             emit(
                 out,
                 &format!(
-                    "needs {installed} does not meet what {NEEDS_FILE} asks for (>= {}){hint}",
+                    "needs {installed} {what} {NEEDS_FILE} asks for (>= {}){hint}",
                     need.minimum
                 ),
             )?;
