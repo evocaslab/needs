@@ -130,11 +130,7 @@ pub fn apt_packages(runs: &[String]) -> BTreeSet<String> {
     for script in runs {
         let joined = script.replace("\\\n", " ");
         for line in py::splitlines(&joined) {
-            if line.trim_start().starts_with('#') {
-                continue;
-            }
-            let code = line.split_once(" #").map_or(line, |(code, _)| code);
-            for command in code.split([';', '&', '|']) {
+            for command in commands(without_comment(line)) {
                 add_installed(command, &mut found);
             }
         }
@@ -228,5 +224,35 @@ mod tests {
             found,
             ["liba-dev", "libb-dev", "libc-dev", "libd-dev", "libe-dev"]
         );
+    }
+
+    #[test]
+    fn a_hash_in_quotes_or_in_a_word_starts_no_comment() {
+        let runs = [
+            "echo \"PR #5\" && sudo apt-get install -y liba-dev".to_owned(),
+            "echo 'a # b'; echo c\\ #d; apt-get install -y libb-dev".to_owned(),
+            "apt-get install -y libc-dev\t# for bar".to_owned(),
+        ];
+        let found: Vec<String> = apt_packages(&runs).into_iter().collect();
+        assert_eq!(found, ["liba-dev", "libb-dev", "libc-dev"]);
+    }
+
+    #[test]
+    fn a_package_after_a_redirection_is_found() {
+        let runs = [
+            "apt-get install -y -qq >/dev/null liba-dev".to_owned(),
+            "apt-get install -y -qq 2> errors.log libb-dev".to_owned(),
+            "apt-get install -y -qq 2>&1 libc-dev".to_owned(),
+            "apt-get install -y -qq &>/dev/null libd-dev".to_owned(),
+        ];
+        let found: Vec<String> = apt_packages(&runs).into_iter().collect();
+        assert_eq!(found, ["liba-dev", "libb-dev", "libc-dev", "libd-dev"]);
+    }
+
+    #[test]
+    fn every_install_of_a_line_is_read() {
+        let runs = ["apt-get install -y a; apt-get install -y b".to_owned()];
+        let found: Vec<String> = apt_packages(&runs).into_iter().collect();
+        assert_eq!(found, ["a", "b"]);
     }
 }
