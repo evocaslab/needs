@@ -69,7 +69,7 @@ fn check_command(host: &dyn Host, need: &Need, root: &Path) -> (&'static str, St
             },
         );
     }
-    let (file, key) = split_pin(&need.pinned_by);
+    let (file, _) = split_pin(&need.pinned_by);
     let folder = (!file.is_empty())
         .then(|| root.join(file))
         .and_then(|path| path.parent().map(Path::to_path_buf));
@@ -112,6 +112,22 @@ fn check_command(host: &dyn Host, need: &Need, root: &Path) -> (&'static str, St
     if need.pinned_by.is_empty() {
         return ("ok", shown);
     }
+    check_pin(host, need, root, (found, output), &shown)
+}
+
+/// Compare the answer of a tool with the pin that `pinned_by` names.
+fn check_pin(
+    host: &dyn Host,
+    need: &Need,
+    root: &Path,
+    (found, output): (Vec<u128>, String),
+    shown: &str,
+) -> (&'static str, String) {
+    let (file, key) = split_pin(&need.pinned_by);
+    let folder = (!file.is_empty())
+        .then(|| root.join(file))
+        .and_then(|path| path.parent().map(Path::to_path_buf));
+    let folder = folder.as_deref();
     let Some(pin) = read_pin(root, &need.pinned_by) else {
         return ("unknown", format!("{shown}: {file} cannot be read"));
     };
