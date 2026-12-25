@@ -109,8 +109,8 @@ fn add_installed(command: &str, found: &mut BTreeSet<String>) {
             Some(at) => {
                 let (word, redirection) = token.split_at(at);
                 target_next = redirection.trim_start_matches(['<', '>', '&']).is_empty();
-                // the `2` of `2>` names a stream
-                if word.bytes().all(|b| b.is_ascii_digit()) {
+                // the `2` of `2>` and the `&` of `&>` name streams
+                if word == "&" || word.bytes().all(|b| b.is_ascii_digit()) {
                     continue;
                 }
                 word
