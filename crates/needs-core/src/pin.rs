@@ -29,12 +29,15 @@ const OPERATORS: [&str; 10] = [">=", "<=", "==", "~=", "!=", ">", "<", "=", "^",
 #[must_use]
 pub fn pin_match(pin: &str, found: &[u128], major_only: bool) -> PinMatch {
     let pin = pin.trim();
-    // a channel with a date (`nightly-2026-01-01`) is one build, which no version number tells
+    // The name alone, `lts/*` or with a target (`stable-x86_64-…`); `lts/jod` and `beta-cli@3.0.0` are not channels.
+    // A channel with a date (`nightly-2026-01-01`) is one build, which no version number tells.
     let channel = |name: &&str| {
         pin.strip_prefix(*name).is_some_and(|rest| {
-            !rest
-                .strip_prefix('-')
-                .is_some_and(|date| date.starts_with(|c: char| c.is_ascii_digit()))
+            rest.is_empty()
+                || rest == "/*"
+                || rest.strip_prefix('-').is_some_and(|target| {
+                    !target.starts_with(|c: char| c.is_ascii_digit()) && !target.contains('@')
+                })
         })
     };
     if CHANNELS.iter().any(channel) {
@@ -104,11 +107,17 @@ fn clauses(text: &str) -> Option<Vec<(&'static str, Vec<u128>)>> {
     let mut out = Vec::new();
     let mut pending = "";
     for word in text.split([',', ' ']).filter(|word| !word.is_empty()) {
-        let operator = OPERATORS
+        let written = OPERATORS
             .into_iter()
-            .find(|operator| word.starts_with(operator))
-            .unwrap_or(pending);
-        let rest = word.trim_start_matches(['>', '<', '=', '~', '!', '^']);
+            .find(|operator| word.starts_with(operator));
+        let rest = written
+            .and_then(|operator| word.strip_prefix(operator))
+            .unwrap_or(word);
+        // what is left of an operator this does not know (`<>2`, `!1.0`)
+        if rest.starts_with(['>', '<', '=', '~', '!', '^']) {
+            return None;
+        }
+        let operator = written.unwrap_or(pending);
         if rest.is_empty() {
             pending = operator;
             continue;
@@ -298,6 +307,31 @@ fn json_text(value: &serde_json::Value) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_word_that_starts_like_a_channel_is_not_one() {
+        let found = [16, 0, 0];
+        for pin in ["stable", "lts/*", "stable-x86_64-unknown-linux-gnu"] {
+            assert_eq!(pin_match(pin, &found, false), PinMatch::Met, "{pin}");
+        }
+        assert_eq!(pin_match("lts/jod", &found, false), PinMatch::NoVersion);
+        assert_eq!(pin_match("beta-cli@3.0.0", &found, false), PinMatch::Other);
+    }
+
+    #[test]
+    fn an_unknown_operator_is_no_version() {
+        for pin in ["!1.0.0", "<>2", "! 1.0.0"] {
+            assert_eq!(
+                pin_match(pin, &[1, 0, 0], false),
+                PinMatch::NoVersion,
+                "{pin}"
+            );
+        }
+        assert_eq!(
+            pin_match(">= 1.0, != 2.0", &[1, 0, 0], false),
+            PinMatch::Met
+        );
+    }
 
     #[test]
     fn reads_toml_json_and_plain_pins() {

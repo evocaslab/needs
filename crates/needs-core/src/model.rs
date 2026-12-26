@@ -79,10 +79,18 @@ static VERSION_NUMBER: LazyLock<Regex> =
 /// is none, the `18` of `v18` is one). A whole number on a copyright line is a year. Parts past `u128` saturate.
 #[must_use]
 pub fn version_tuple(text: &str) -> Option<Vec<u128>> {
-    let found = VERSION_NUMBER.find_iter(text).find(|found| {
+    let candidate = |found: &regex::Match<'_>| {
         found.as_str().contains('.')
             || !(in_a_name(text.get(..found.start())) || on_copyright_line(text, found.start()))
-    })?;
+    };
+    // `7z`, `2to3`, `7-Zip` head a name: taken only when the text has no other number (`9e` is a version).
+    let found = VERSION_NUMBER
+        .find_iter(text)
+        .find(|found| {
+            candidate(found)
+                && (found.as_str().contains('.') || !heads_a_name(text.get(found.end()..)))
+        })
+        .or_else(|| VERSION_NUMBER.find_iter(text).find(candidate))?;
     Some(
         found
             .as_str()
@@ -100,6 +108,15 @@ fn on_copyright_line(text: &str, at: usize) -> bool {
         .concat()
         .to_ascii_lowercase()
         .contains("copyright")
+}
+
+/// Whether a number before `after` starts a word; `-ea` of `17-ea` is a mark, the `-Zip` of `7-Zip` a name.
+fn heads_a_name(after: Option<&str>) -> bool {
+    let after = after.unwrap_or_default();
+    after.starts_with(|c: char| c.is_ascii_alphabetic())
+        || after
+            .strip_prefix('-')
+            .is_some_and(|rest| rest.starts_with(|c: char| c.is_ascii_uppercase()))
 }
 
 /// Whether a number after `before` belongs to a word: `sha256`, `x86_64`; the `v` of `v18` does not count.
@@ -531,6 +548,11 @@ mod tests {
             ("v18\n", vec![18]),
             ("tool2\nversion: 3\n", vec![3]),
             ("less 643 (PCRE2 regular expressions)\n", vec![643]),
+            ("7z 23.01\n", vec![23, 1]),
+            ("2to3 3.12.0\n", vec![3, 12, 0]),
+            ("7-Zip 16\n", vec![16]),
+            ("openjdk 17-ea 2023-09-19\n", vec![17]),
+            ("version 9e\n", vec![9]),
         ] {
             assert_eq!(version_tuple(output), Some(version), "{output}");
         }

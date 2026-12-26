@@ -181,20 +181,30 @@ pub fn append_doc(old: &str, body: &str) -> String {
 /// Whether the Markdown links the needs page (fenced code does not count).
 #[must_use]
 pub fn links_doc(content: &str) -> bool {
-    let mut fenced = false;
+    // the mark and length of the open fence
+    let mut fence: Option<(char, usize)> = None;
     for line in content.split('\n') {
         let line = py::strip(line);
-        if line.starts_with("```") || line.starts_with("~~~") {
-            fenced = !fenced;
-        } else if !fenced
-            && [
-                "](docs/needs.md",
-                "](./docs/needs.md",
-                "]: docs/needs.md",
-                "href=\"docs/needs.md",
-            ]
-            .iter()
-            .any(|form| line.contains(form))
+        let mark = line.chars().next().filter(|c| matches!(c, '`' | '~'));
+        let info = mark.map_or(line, |mark| line.trim_start_matches(mark));
+        let run = line.len() - info.len();
+        if let Some((open, length)) = fence {
+            // only the same mark, at least as long and alone on its line, closes it
+            if mark == Some(open) && run >= length && info.is_empty() {
+                fence = None;
+            }
+        } else if let Some(mark) =
+            mark.filter(|&mark| run >= 3 && !(mark == '`' && info.contains('`')))
+        {
+            fence = Some((mark, run));
+        } else if [
+            "](docs/needs.md",
+            "](./docs/needs.md",
+            "]: docs/needs.md",
+            "href=\"docs/needs.md",
+        ]
+        .iter()
+        .any(|form| line.contains(form))
         {
             return true;
         }
@@ -248,6 +258,10 @@ mod tests {
         assert!(links_doc("[n]: docs/needs.md"));
         assert!(!links_doc("```\n[needs](docs/needs.md)\n```\n"));
         assert!(!links_doc("docs/needs.md holds the table"));
+        assert!(links_doc(
+            "```needs lint``` checks it.\n\nSee [needs](docs/needs.md)."
+        ));
+        assert!(!links_doc("````\n~~~\n```\n[needs](docs/needs.md)\n````\n"));
     }
 
     #[test]
