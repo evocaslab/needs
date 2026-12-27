@@ -440,6 +440,12 @@ fn lint_kind(
             ));
         }
     }
+    if kind == "tool" && matches!(raw.get("min"), Some(Value::Float(_))) {
+        // the trailing zero is gone before anything can see it: 3.20 would be checked as 3.2
+        problems.push(format!(
+            "{name}: `min` must be quoted: YAML reads it as a number, so 3.20 becomes 3.2 (write min: \"3.20\")"
+        ));
+    }
     if kind == "tool" && !need.pinned_by.is_empty() {
         if !need.minimum.is_empty() {
             problems.push(format!(
