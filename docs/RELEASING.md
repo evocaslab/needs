@@ -123,6 +123,7 @@ The workflow uses it only while the secret exists (a repository secret of the sa
 | `wheels` | maturin wheels: Linux x86_64 and aarch64 (manylinux), musl x86_64 and aarch64, macOS x86_64 and arm64, Windows x86_64 |
 | `sdist` | the source distribution |
 | `attest` | `SHA256SUMS` and a build-provenance attestation for every artifact |
+| `macos` | the macOS tests (`nightly-macos.yml`); `publish-crates` waits for them. No runner: rerun the failed jobs |
 | `publish-crates` | `evocaslab-needs-core` and `evocaslab-needs` in one cargo call, each skipped when its version is on crates.io (environment `crates-io`); it uploads with `--no-verify`, so nothing is compiled next to the token |
 | `publish-pypi` | wheels and sdist by trusted publishing, `skip-existing` (environment `pypi`) |
 | `github-release` | release for the tag with the artifacts and `SHA256SUMS` (created, or files replaced on a re-run) |
