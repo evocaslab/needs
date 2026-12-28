@@ -159,10 +159,16 @@ jobs:
           path: SHA256SUMS
           if-no-files-found: error
 
+  # The macOS tests run here and nightly, not on pull requests. No publish without them.
+  macos:
+    permissions:
+      contents: read
+    uses: $/.github/workflows/nightly-macos.yml
+
   publish-crates:
     # cargo orders needs-core before needs. A version already on crates.io is skipped, so a re-run after a later
     # failure works (docs/RELEASING.md has the one exception).
-    needs: [verify, attest]
+    needs: [verify, attest, macos]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: crates-io
