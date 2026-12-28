@@ -129,7 +129,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           # The required checks of `main`; the gate run covers every one of them.
-          for context in gate 'test (ubuntu-latest)' 'test (macos-latest)' 'test (windows-latest)' deny; do
+          for context in gate 'test (ubuntu-latest)' 'test (windows-latest)' deny; do
             gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f state="$STATE" -f context="$context" \
               -f target_url="$RUN_URL" -f description="gate on the fix commit: $STATE" --silent
           done

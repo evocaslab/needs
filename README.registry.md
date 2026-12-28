@@ -145,8 +145,8 @@ Tests: `crates/needs/tests/ported.rs` holds every case of HQ's `test_needs.py`; 
 compares the binary with needs.py's output stored in `tests/golden/`. Those cases are synthetic (`sample-*`, never
 copies of real repos); the module docs of `golden.rs` list what each covers, and its `provenance` test fails on any
 other folder or on a file without the "Synthetic fixture" line. CI (`.github/workflows/ci.yml`) runs fmt, clippy and
-the tests on Linux, macOS and Windows, and cargo-deny. A daily `nightly` workflow runs the full gate (`just q-check`)
-and `just q-secrets` on `main`.
+the tests on Linux and Windows, and cargo-deny. A daily `nightly` workflow runs the full gate (`just q-check`)
+and `just q-secrets` on `main`. The macOS tests run daily, on dispatch and before a release (`nightly-macos.yml`).
 
 crates.io and PyPI show `README.registry.md`, a generated copy of this file with links of the release tag. After
 editing this file or the version, rewrite it (the command is in `.pre-commit-config.yaml`, at the `dossier` hook).
