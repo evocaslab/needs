@@ -126,6 +126,9 @@ npx skills add evocaslab/needs
 
 Agents read `AGENTS.md` for the rules of this repo.
 
+The convention itself (when a repo writes `needs.yaml`, what goes in it, the schema) is
+[`practices/needs-by-context.md`](practices/needs-by-context.md).
+
 ## Develop
 
 ```bash
