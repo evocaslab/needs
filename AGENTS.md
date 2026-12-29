@@ -67,7 +67,7 @@ This file holds only what is specific to this repo; it wins where the two differ
   artwork all rights reserved (`TRADEMARKS.md`); a third-party file gets its own holder and licence there. Outside
   commits are signed off (`CONTRIBUTING.md`).
 - Conformance: edit-rule-present, dev-flow
-- Development flow: this repo follows the maintainer's `practices/dev-flow.md`
+- Development flow: this repo follows [HQ practices/dev-flow.md](https://hq.evocaslab.com/id/P-d3vf1/dev-flow)
   (kind: library, a CLI published to crates.io and PyPI; release by tag `vX.Y.Z`); its path, with the tiers it lacks,
   is the Atlas model `docs/architecture/dev-flow/`, updated with any change to hooks, workflows or release recipes.
 - T0 commit: the `prek` commit hooks. T1 push: `just q-gate-bg`, advisory. T2 landing: `just q-check` on the branch
