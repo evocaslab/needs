@@ -11,7 +11,7 @@ publish `evocaslab-needs` (the publish-age cooldown in `.cargo/config.toml`); re
 Both crates go out in one `cargo publish -p evocaslab-needs-core -p evocaslab-needs` call for the same reason: cargo
 then takes the sibling from the workspace, not from a registry version it must hold back.
 
-Practice: [HQ releases-and-versions](https://github.com/evocaslab/hq/blob/main/practices/releases-and-versions.md).
+Practice: HQ practice `releases-and-versions`.
 Nothing publishes from a branch or from `main`: the workflow starts only when a `v*` tag is pushed.
 
 ## One-time setup (before the first tag)
