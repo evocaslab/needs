@@ -4,8 +4,8 @@
 
 <p align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="brand/generated/lockup-dark.svg">
-  <img src="brand/logo-full.svg" alt="needs: what a repo needs, written down and checked" height="100">
+  <source media="(prefers-color-scheme: dark)" srcset="brand/generated/animated-mark-dark.svg">
+  <img src="brand/logo-mark-animated.svg" alt="needs: what a repo needs, written down and checked" height="100">
 </picture>
 </p>
 

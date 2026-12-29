@@ -5,8 +5,8 @@
 
 <p align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/evocaslab/needs/v0.3.0/brand/generated/lockup-dark.svg">
-  <img src="https://raw.githubusercontent.com/evocaslab/needs/v0.3.0/brand/logo-full.svg" alt="needs: what a repo needs, written down and checked" height="100">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/evocaslab/needs/v0.3.0/brand/generated/animated-mark-dark.svg">
+  <img src="https://raw.githubusercontent.com/evocaslab/needs/v0.3.0/brand/logo-mark-animated.svg" alt="needs: what a repo needs, written down and checked" height="100">
 </picture>
 </p>
 
