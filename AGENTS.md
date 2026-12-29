@@ -58,9 +58,8 @@ This file holds only what is specific to this repo; it wins where the two differ
 - **Needs**: `needs.yaml` states what the repo needs per context (tools, packages, services, display, env names,
   network); add a new need in the same commit that introduces it, then `just dev-run lint` and `just dev-run render` (the table
   between the markers in `docs/needs.md` is generated). Never copy a pinned version into it. This repo is the only implementation
-  of `needs` (the Rust binary); there is no Python copy. Details: HQ
-  HQ practice `needs-by-context`.
-- To find HQ practices or backlog items, call the `hq` MCP tools first (`practices_for`, `practices_get`, `practices_search`, `backlog_list`, `backlog_get`; load them with ToolSearch `hq`); fall back to the HQ checkout's files and `just` when the server is not connected. Reasoning: HQ HQ practice `agent-instructions`.
+  of `needs` (the Rust binary); there is no Python copy. Details: [practices/needs-by-context.md](practices/needs-by-context.md).
+- To find HQ practices or backlog items, call the `hq` MCP tools first (`practices_for`, `practices_get`, `practices_search`, `backlog_list`, `backlog_get`; load them with ToolSearch `hq`); fall back to the HQ checkout's files and `just` when the server is not connected. Reasoning: HQ practice `agent-instructions`.
 - Change repo files with the Edit and Write tools, never `cat >`, `sed -i` or a heredoc through Bash: the command guard
   denies them and every denial costs a turn. For a change in many files, Write a script and run it. Reasons:
   HQ practice `agent-instructions`.

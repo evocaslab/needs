@@ -1,0 +1,10 @@
+# needs
+
+> A command-line tool that reads a repo's needs.yaml (what it needs to run, develop, test, build in CI and release) and checks this machine against it. It never answers ok for what it could not check.
+
+## Docs
+
+- [Overview, install and use](https://docs.evocaslab.com/needs/): install from crates.io or PyPI, a needs.yaml example, commands and exit codes
+- [README](https://raw.githubusercontent.com/evocaslab/needs/main/README.md): every command and pin rule in detail
+- [needs by context](https://raw.githubusercontent.com/evocaslab/needs/main/practices/needs-by-context.md): the convention and the schema of needs.yaml
+- [Agent skill](https://raw.githubusercontent.com/evocaslab/needs/main/skills/needs/SKILL.md): how an assistant uses the commands

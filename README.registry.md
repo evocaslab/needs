@@ -14,7 +14,7 @@
 
 [![CI](https://github.com/evocaslab/needs/actions/workflows/ci.yml/badge.svg)](https://github.com/evocaslab/needs/actions/workflows/ci.yml) [![crates](https://img.shields.io/crates/v/evocaslab-needs)](https://crates.io/crates/evocaslab-needs)
 
-[Needs](https://github.com/evocaslab/needs/blob/v0.3.0/docs/needs.md) · [Changelog](https://github.com/evocaslab/needs/blob/v0.3.0/CHANGELOG.md) · [Releasing](https://github.com/evocaslab/needs/blob/v0.3.0/docs/RELEASING.md)
+[Docs site](https://docs.evocaslab.com/needs/) · [Needs](https://github.com/evocaslab/needs/blob/v0.3.0/docs/needs.md) · [Changelog](https://github.com/evocaslab/needs/blob/v0.3.0/CHANGELOG.md) · [Releasing](https://github.com/evocaslab/needs/blob/v0.3.0/docs/RELEASING.md)
 
 <!-- dossier:masthead:end -->
 

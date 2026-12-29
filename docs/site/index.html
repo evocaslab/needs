@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <title>needs: what a repo needs, written down and checked</title>
+    <meta name="description" content="A command-line tool that reads a repo's needs.yaml and reports what is missing on this machine to run, develop, test, build in CI or release it.">
+    <link rel="canonical" href="https://docs.evocaslab.com/needs/">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="style.css">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="needs: what a repo needs, written down and checked">
+    <meta property="og:description" content="What a repo needs, written down and checked.">
+    <meta property="og:url" content="https://docs.evocaslab.com/needs/">
+    <meta property="og:image" content="https://docs.evocaslab.com/needs/og.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="needs: what a repo needs, written down and checked">
+    <meta name="twitter:card" content="summary_large_image">
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="home" href="https://docs.evocaslab.com/">EvoCASLab <b>docs</b></a>
+      <nav aria-label="Page sections">
+        <ul>
+          <li><a href="#install">Install</a></li>
+          <li><a href="#file">needs.yaml</a></li>
+          <li><a href="#use">Use</a></li>
+          <li><a href="#results">Results</a></li>
+          <li><a href="#agents">AI agents</a></li>
+          <li><a href="https://github.com/evocaslab/needs">GitHub</a></li>
+        </ul>
+      </nav>
+    </header>
+    <main id="main">
+      <h1><img class="mark" src="logo.svg" alt="" width="44" height="44">needs</h1>
+      <p class="tagline">What a repo needs, written down and checked.</p>
+      <p class="lead">Every project depends on things outside its code: command-line tools, background services,
+        environment variables, network access. Write them once in <code>needs.yaml</code>, then check your machine
+        for the job at hand before a build fails halfway through.</p>
+      <pre class="wrap" tabindex="0" aria-label="Check command"><code>needs check --context develop</code></pre>
+      <ul>
+        <li>One file feeds the machine check, the needs table and the comparison with the CI workflows.</li>
+        <li>Each need has a one-line reason, and an optional one says what happens without it.</li>
+        <li>A single binary with the same commands and exit codes for people, CI and agents.</li>
+      </ul>
+      <p>Status: beta. Before 1.0 a minor release may change behaviour (see the
+        <a href="https://github.com/evocaslab/needs/blob/main/CHANGELOG.md">changelog</a>).</p>
+      <p><code>needs</code> does not install anything: it prints the fix, it does not run it. If you only need to pin
+        language runtimes or packages, a version manager or a lock file does that.</p>
+
+      <h2 id="install">Install</h2>
+      <p>The package name is <code>evocaslab-needs</code>, the command is <code>needs</code>. From crates.io:</p>
+      <pre tabindex="0"><code>cargo install --locked evocaslab-needs</code></pre>
+      <p>From PyPI, a per-platform wheel holding the binary:</p>
+      <pre tabindex="0"><code>pipx install evocaslab-needs</code></pre>
+      <p>Or run it once without installing:</p>
+      <pre tabindex="0"><code>uvx --from evocaslab-needs needs check --context develop</code></pre>
+      <p>Each release also lists the wheels, the sdist and <code>SHA256SUMS</code> on its GitHub release page. Verify
+        a download with:</p>
+      <pre tabindex="0"><code>gh attestation verify &lt;file&gt; --repo evocaslab/needs</code></pre>
+
+      <h2 id="file">Write <code>needs.yaml</code></h2>
+      <p>A project declares what it expects, per context: <code>run</code>, <code>develop</code>, <code>test</code>,
+        <code>ci</code>, <code>release</code>.</p>
+      <pre tabindex="0"><code>version: 1
+needs:
+  - kind: tool
+    name: git
+    contexts: [develop, release]
+    level: required
+    why: version control and worktrees
+    check: command
+    fix: install git</code></pre>
+      <p>The convention (when a repo writes the file, what goes in it, the schema) is in
+        <a href="https://github.com/evocaslab/needs/blob/main/practices/needs-by-context.md">needs by context</a>.</p>
+
+      <h2 id="use">Use</h2>
+      <p>In a repo that has a <code>needs.yaml</code>:</p>
+      <pre tabindex="0"><code>needs lint
+needs check --context develop</code></pre>
+      <p>Every command takes <code>--root</code> (default: the current folder).</p>
+      <div class="scroll" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Command</th><th scope="col">What it does</th><th scope="col">Exit codes</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>check --context &lt;run|develop|test|ci|release&gt; [--part P] [--network] [--json]</code></td>
+              <td>checks this machine against the needs of one context</td>
+              <td>0 ok; 1 a required need is missing or unknown, or <code>--part</code> has nothing to check in the context; 2 <code>needs.yaml</code> does not lint or no need has the part</td>
+            </tr>
+            <tr>
+              <td><code>lint [--json]</code></td>
+              <td>validates <code>needs.yaml</code></td>
+              <td>0 ok; 1 problems</td>
+            </tr>
+            <tr>
+              <td><code>render [--check] [--setup-check FILE]</code></td>
+              <td>writes the needs table and the setup-check block; with <code>--check</code> only verifies them</td>
+              <td>0 ok; 1 stale or not linked (with <code>--check</code>); 2 <code>needs.yaml</code> does not lint</td>
+            </tr>
+            <tr>
+              <td><code>ci [--json]</code></td>
+              <td>compares the CI workflows with the <code>ci</code> needs</td>
+              <td>0 match or no workflow; 1 differences or a workflow that is not read; 2 <code>needs.yaml</code> does not lint</td>
+            </tr>
+            <tr>
+              <td><code>self-check</code></td>
+              <td>is the installed <code>needs</code> new enough for this file?</td>
+              <td>0 ok; 1 older than <code>needs.yaml</code> asks for; 2 <code>needs.yaml</code> does not lint</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p><code>render</code> writes the table to <code>docs/needs.md</code> and links it from the README. A README
+        that holds the <code>needs:begin</code> block keeps its table there.</p>
+
+      <h2 id="results">What a result means</h2>
+      <p><code>check</code> never answers <code>ok</code> for what it could not check. A tool whose version cannot be
+        read is <code>unknown</code>, which fails like <code>MISS</code> (an optional one reads <code>opt</code>).</p>
+      <p>With <code>pinned_by</code> the installed version has to fit the pin: a version, a range, a channel name, a
+        <code>packageManager</code> value or a commit hash. The
+        <a href="https://github.com/evocaslab/needs#run">README</a> gives the exact rules.</p>
+
+      <h2 id="agents">Use with AI agents</h2>
+      <p>A coding agent can read what a repo needs and check the machine with
+        <code>needs check --context develop --json</code>. <code>needs agent-help</code> prints the exit codes and the
+        JSON shape on one page. The
+        <a href="https://github.com/evocaslab/needs/blob/main/skills/needs/SKILL.md">agent skill</a> tells an agent how
+        to use the commands (it needs <code>needs</code> 0.1.2 or newer on <code>PATH</code>):</p>
+      <pre tabindex="0"><code>npx skills add evocaslab/needs</code></pre>
+    </main>
+    <footer class="site-footer">
+      <p><a href="https://github.com/evocaslab/needs">Source</a> ·
+        <a href="https://github.com/evocaslab/needs/blob/main/ARCHITECTURE.md">How it is built</a> ·
+        <a href="https://github.com/evocaslab/needs/blob/main/CHANGELOG.md">Changelog</a> ·
+        <a href="https://github.com/evocaslab/.github/blob/main/SECURITY.md">Security</a> ·
+        <a href="https://docs.evocaslab.com/">More tools</a></p>
+      <p>Code: MIT or Apache-2.0. No cookies, no trackers, no scripts.</p>
+    </footer>
+  </body>
+</html>
