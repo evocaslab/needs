@@ -8,7 +8,7 @@ compare the CI workflows with the `ci` needs. It is the Rust port of HQ's `scrip
 the same bytes.
 
 Colours repeat what the shapes already say (person: stadium, service: box, store: cylinder, external: dashed outline),
-see the [palette](https://github.com/evocaslab/hq/blob/main/practices/architecture-diagrams.md#colour).
+see the HQ practice `architecture-diagrams`.
 
 ## Context
 
