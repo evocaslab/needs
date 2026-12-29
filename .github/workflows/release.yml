@@ -78,14 +78,19 @@ jobs:
             os: ubuntu-latest
             target: aarch64-unknown-linux-musl
             manylinux: musllinux_1_2
+          # The macOS wheels are cross-built on Linux with Zig: hosted macOS runners are often late or never assigned.
+          # No linked crate needs the Apple SDK (only libSystem and libiconv, which Zig ships); one that does would
+          # fail at the link step. `min` is rustc's own default for the target, which fixes the wheel's platform tag.
           - name: macos-x86_64
-            os: macos-latest
+            os: ubuntu-latest
             target: x86_64-apple-darwin
-            manylinux: ""
+            zig: true
+            min: "10.12"
           - name: macos-aarch64
-            os: macos-latest
+            os: ubuntu-latest
             target: aarch64-apple-darwin
-            manylinux: ""
+            zig: true
+            min: "11.0"
           - name: windows-x86_64
             os: windows-latest
             target: x86_64-pc-windows-msvc
@@ -96,7 +101,24 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Cross-build the macOS wheel with Zig
+        if: ${{ matrix.zig }}
+        env:
+          TARGET: ${{ matrix.target }}
+          MACOSX_DEPLOYMENT_TARGET: ${{ matrix.min }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/zigbuild"
+          "$RUNNER_TEMP/zigbuild/bin/pip" install --require-hashes --only-binary=:all: -r .github/zigbuild/requirements.txt
+          export PATH="$RUNNER_TEMP/zigbuild/bin:$PATH"
+          rustup target add "$TARGET"
+          maturin build --release --locked --zig --target "$TARGET" --out dist --manifest-path crates/needs/Cargo.toml
+          # An arm64 Mac kills a binary with no code signature, and nothing here can run it: require the load command.
+          if [[ "$TARGET" == aarch64-* ]]; then
+            objdump=$(compgen -c llvm-objdump | sort -V | tail -n 1)
+            "$objdump" --macho --private-headers "target/$TARGET/release/needs" | grep LC_CODE_SIGNATURE
+          fi
       - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        if: ${{ !matrix.zig }}
         env:
           # The manylinux2014 cross compiler does not define __ARM_ARCH, which `ring` (TLS) needs for its assembly.
           # Only the linux-aarch64 build reads this variable; the action passes it into its container.

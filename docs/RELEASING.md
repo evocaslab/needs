@@ -131,10 +131,16 @@ The workflow uses it only while the secret exists (a repository secret of the sa
 Every job runs on a GitHub-hosted runner (as `ci.yml`); the aarch64 and musl wheels build in Docker containers
 (maturin-action), which those runners provide.
 
+The macOS wheels are built on Linux (`maturin build --zig`, with maturin and Zig pinned by hash in
+`.github/zigbuild/requirements.txt`), so a release does not wait for a hosted macOS runner to build. No linked crate
+needs the Apple SDK; one that does fails at the link step and needs a macOS runner again. The binary is not started in
+that job: the arm64 one is checked for its code signature.
+
 No standalone CLI archives from the shared release kit (`rust-cli-release` of `evocaslab/.github`), so no
 `cargo binstall` line either: in a trial on 2026-12-20 its cross-build from Linux failed for both macOS targets (the zig
 linker segfaulted, `ziglang` 0.14.1 and, for x86_64, 0.15.2; `needs` links `aws-lc-sys`). The wheels on the release carry
-the binary. Try again when `aws-lc-sys` is gone or the kit builds macOS on a macOS runner.
+the binary. `ziglang` 0.16.0 links `aws-lc-sys` for both targets (2026-12-29, the wheels above), so the kit can be
+tried again once it uses that zig.
 
 ## Rollback
 
