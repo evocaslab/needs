@@ -11,7 +11,7 @@ default_stages: [pre-commit]
 
 repos:
 -   repo: https://github.com/astral-sh/uv-pre-commit
-    rev: 0.13.15
+    rev: 0.14.0
     hooks:
     -   id: uv-lock
 
@@ -43,7 +43,7 @@ repos:
 
 -   repo: https://github.com/shellcheck-py/shellcheck-py
     # Ships the shellcheck binary as a wheel, so no system install or Docker is needed.
-    rev: v0.11.0.1-1
+    rev: v0.12.0.1
     hooks:
     -   id: shellcheck
 
@@ -76,7 +76,7 @@ repos:
 
 -   repo: https://github.com/fsfe/reuse-tool
     # Every file has a licence and a copyright holder (REUSE.toml).
-    rev: v6.2.0
+    rev: v6.3.0
     hooks:
     -   id: reuse
 
@@ -108,7 +108,7 @@ repos:
     # README.registry.md (the readme of the crates and the wheel) is current, and no published readme has a relative
     # link. Pinned by the commit of the release tag. After a README or version change:
     # `uvx --from git+https://github.com/evocaslab/dossier@<this rev> dossier registry --write`.
-    rev: 49e09a4280c99b38f9ebed1028c5a16202c29ae6 # v0.6.0
+    rev: a982996a5422b47c882f6fae5a9559a05dd0d51d # v0.9.0
     hooks:
     -   id: dossier
         args: [registry]

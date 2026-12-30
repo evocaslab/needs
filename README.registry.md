@@ -5,8 +5,8 @@
 
 <p align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/evocaslab/needs/v0.3.0/brand/generated/lockup-dark.svg">
-  <img src="https://raw.githubusercontent.com/evocaslab/needs/v0.3.0/brand/logo-full.svg" alt="needs: what a repo needs, written down and checked" height="100">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/evocaslab/needs/v0.3.0/brand/generated/animated-mark-dark.svg">
+  <img src="https://raw.githubusercontent.com/evocaslab/needs/v0.3.0/brand/logo-mark-animated.svg" alt="needs: what a repo needs, written down and checked" height="100">
 </picture>
 </p>
 
@@ -14,7 +14,7 @@
 
 [![CI](https://github.com/evocaslab/needs/actions/workflows/ci.yml/badge.svg)](https://github.com/evocaslab/needs/actions/workflows/ci.yml) [![crates](https://img.shields.io/crates/v/evocaslab-needs)](https://crates.io/crates/evocaslab-needs)
 
-[Needs](https://github.com/evocaslab/needs/blob/v0.3.0/docs/needs.md) · [Changelog](https://github.com/evocaslab/needs/blob/v0.3.0/CHANGELOG.md) · [Releasing](https://github.com/evocaslab/needs/blob/v0.3.0/docs/RELEASING.md)
+[Docs site](https://docs.evocaslab.com/needs/) · [Needs](https://github.com/evocaslab/needs/blob/v0.3.0/docs/needs.md) · [Changelog](https://github.com/evocaslab/needs/blob/v0.3.0/CHANGELOG.md) · [Releasing](https://github.com/evocaslab/needs/blob/v0.3.0/docs/RELEASING.md)
 
 <!-- dossier:masthead:end -->
 
@@ -127,6 +127,9 @@ npx skills add evocaslab/needs
 
 Agents read `AGENTS.md` for the rules of this repo.
 
+The convention itself (when a repo writes `needs.yaml`, what goes in it, the schema) is
+[`practices/needs-by-context.md`](https://github.com/evocaslab/needs/blob/v0.3.0/practices/needs-by-context.md).
+
 ## Develop
 
 ```bash
@@ -145,7 +148,8 @@ Tests: `crates/needs/tests/ported.rs` holds every case of HQ's `test_needs.py`; 
 compares the binary with needs.py's output stored in `tests/golden/`. Those cases are synthetic (`sample-*`, never
 copies of real repos); the module docs of `golden.rs` list what each covers, and its `provenance` test fails on any
 other folder or on a file without the "Synthetic fixture" line. CI (`.github/workflows/ci.yml`) runs fmt, clippy and
-the tests on Linux, macOS and Windows, and cargo-deny. A daily `nightly` workflow runs the full gate (`just q-check`)
+the tests on Linux and Windows, and cargo-deny; the macOS tests run nightly and before a release
+(`nightly-macos.yml`). A daily `nightly` workflow runs the full gate (`just q-check`)
 and `just q-secrets` on `main`.
 
 crates.io and PyPI show `README.registry.md`, a generated copy of this file with links of the release tag. After

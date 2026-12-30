@@ -1,6 +1,6 @@
 # Version updates wait 7 days after a release, like `exclude-newer = "7 days"` in pyproject.toml: a bot value
 # shorter than the lock's opens PRs `uv lock` cannot resolve. Security updates bypass the cooldown.
-# https://github.com/evocaslab/hq/blob/main/practices/supply-chain-security.md
+# HQ practice `supply-chain-security`.
 version: 2
 updates:
   - package-ecosystem: uv
@@ -31,6 +31,21 @@ updates:
     ignore:
       - dependency-name: https://github.com/shellcheck-py/shellcheck-py
         versions: ["<= 0.11.0.1"]
+    groups:
+      minor-and-patch:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+  # The release workflow's macOS wheel tools (maturin, ziglang), pinned by hash.
+  - package-ecosystem: pip
+    directory: /.github/zigbuild
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       minor-and-patch:
         applies-to: version-updates
