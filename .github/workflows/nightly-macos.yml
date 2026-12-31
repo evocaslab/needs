@@ -1,12 +1,13 @@
-# T4 and before a release: the macOS tests. No pull request or main run waits for them. The job is the one of ci.yml
-# (input `macos`), so the steps live in one place. release.yml calls this workflow and publishes only when it passes.
-# A failed run is a red job; a job that got no runner shows as cancelled and `verdict` names it "not run".
+# T4 and before a release: the macOS tests (cargo fmt, clippy and test). No pull request or main run waits for them.
+# The job is that of ci.yml (input `macos`), so the steps live in one place. release.yml calls this workflow and
+# publishes only when it passes. A failed test is a red job; a job that got no runner shows as cancelled and
+# `verdict` names it "not run".
 # GitHub-hosted runner only (public repo).
 name: nightly-macos
 
 on:
   schedule:
-    - cron: "29 3 * * *" # 03:29 UTC
+    - cron: "43 3 * * *" # 03:43 UTC
   workflow_dispatch:
   workflow_call:
 

@@ -1,4 +1,4 @@
-# CI: fmt, clippy and tests on Linux and Windows, then cargo-deny (macOS: nightly-macos.yml). Every job runs on a GitHub-hosted runner
+# CI: fmt, clippy and tests on Linux and Windows, then cargo-deny; macOS runs in nightly-macos.yml (input `macos`). Every job runs on a GitHub-hosted runner
 # (a public repo never uses a self-hosted one; HQ practices/github-actions-runners.md).
 # Actions are pinned by commit SHA (the tag in the comment); the token can only read (HQ supply-chain-security).
 name: ci
@@ -19,7 +19,7 @@ on:
         type: string
         required: false
       macos:
-        description: Run the macOS test job instead of the gate, Linux and Windows ones (nightly-macos.yml sets it).
+        description: Run the macOS test job instead of the Linux, Windows and gate jobs (nightly-macos.yml sets it).
         type: boolean
         required: false
         default: false
@@ -98,7 +98,7 @@ jobs:
         env:
           BASE: ${{ inputs.base }}
         run: git -c user.name=gate -c user.email=gate@localhost merge --no-edit "origin/$BASE"
-      - uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2.91.5
+      - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
         with:
           tool: cargo-deny
       - run: cargo deny check

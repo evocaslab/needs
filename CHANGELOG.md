@@ -4,6 +4,7 @@ All notable changes. Versions follow semver. Per-branch notes are in [docs/chang
 
 ## Unreleased
 
+- Changed: the macOS wheels are cross-built on Linux with Zig; the release builds nothing on a macOS runner.
 - Changed (stricter): only `lts`, `lts/*`, `stable`, `beta` and the like, alone or with a target, are channels;
   `lts/jod` is now `unknown` and `beta-cli@3.0.0` is compared as a version. A pin with an operator that is not known
   (`<>2`, `!1.0`) is `unknown`.
