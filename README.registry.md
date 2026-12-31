@@ -84,6 +84,7 @@ needs check --context develop   # what is missing on this machine for developmen
 ## Run
 
 ```bash
+bash scripts/setup/setup-just.sh                # install just (needs uv)
 just setup-all                                  # tools and hooks (needs rustup; cargo-nextest and cargo-deny via `cargo install --locked`)
 just dev-run check --context develop            # this machine against the develop needs of the current folder
 just dev-run lint --root ~/dev/some-repo        # validate a needs.yaml
