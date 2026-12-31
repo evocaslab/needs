@@ -83,6 +83,7 @@ needs check --context develop   # what is missing on this machine for developmen
 ## Run
 
 ```bash
+bash scripts/setup/setup-just.sh                # install just (needs uv)
 just setup-all                                  # tools and hooks (needs rustup; cargo-nextest and cargo-deny via `cargo install --locked`)
 just dev-run check --context develop            # this machine against the develop needs of the current folder
 just dev-run lint --root ~/dev/some-repo        # validate a needs.yaml
@@ -100,6 +101,10 @@ just dev-build                                  # release build: target/release/
 | `self-check` | 0 ok, 1 installed `needs` is older than `needs.yaml` asks for, 2 needs.yaml does not lint |
 
 Every command takes `--root` (default: the current folder).
+
+`check`, `lint` and `ci` also take `--format check-result`: they print
+[`check-result/1`](https://github.com/evocaslab/ommascore/blob/main/docs/spec.md) records, one per line. The exit code
+is that of the text run; a run that cannot check prints one `error` record and exits 2.
 
 In a file that is neither TOML nor JSON, `pinned_by: file#NAME` reads the line `NAME=value`.
 
@@ -147,7 +152,7 @@ Tests: `crates/needs/tests/ported.rs` holds every case of HQ's `test_needs.py`; 
 compares the binary with needs.py's output stored in `tests/golden/`. Those cases are synthetic (`sample-*`, never
 copies of real repos); the module docs of `golden.rs` list what each covers, and its `provenance` test fails on any
 other folder or on a file without the "Synthetic fixture" line. CI (`.github/workflows/ci.yml`) runs fmt, clippy and
-the tests on Linux and Windows, and cargo-deny; the macOS tests run nightly and before a release
+the tests on Linux and Windows, and cargo-deny; the macOS tests run nightly, on dispatch and before a release
 (`nightly-macos.yml`). A daily `nightly` workflow runs the full gate (`just q-check`)
 and `just q-secrets` on `main`.
 
