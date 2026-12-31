@@ -201,3 +201,11 @@ from the text above, this section wins.
   pushes a release tag: publishing is the maintainer's step.
 - Run the gate as a background job with `just q-gate-bg` and read it with `just q-gate-result`, never a hand-rolled
   `just q-check > log; tail` chain (HQ practice `prepared-commands`).
+
+## Tasks live in HQ
+
+This repo keeps no `docs/backlog/B-*.md` files: its tasks live in HQ's backlog (`backlog_repo.source = hub`,
+exported at `f41a45fffac114038a8d867f2cd3c6831c8174f9`). Pick, claim, note, file and close them with the `hq` MCP (`backlog_next`,
+`backlog_file`, `backlog_done`) or `hq backlog`; the `no-backlog-files` hook refuses an item file. The old
+text of an item: `git show f41a45fffac114038a8d867f2cd3c6831c8174f9:docs/backlog/<id>.md`. Practice: `tasks-in-hq` in HQ's
+`practices/` (no link: HQ is private and this file may be public).
