@@ -152,9 +152,15 @@ jobs:
           path: dist
           if-no-files-found: error
 
+  # Pull requests and main skip macOS: nothing is attested or published before it passed on the tag.
+  macos:
+    permissions:
+      contents: read
+    uses: $/.github/workflows/nightly-macos.yml
+
   attest:
     # SHA256SUMS over every artifact, and a build-provenance attestation for each (verify with `gh attestation verify`).
-    needs: [wheels, sdist]
+    needs: [wheels, sdist, macos]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -180,12 +186,6 @@ jobs:
           name: checksums
           path: SHA256SUMS
           if-no-files-found: error
-
-  # The macOS tests run here and nightly, not on pull requests. No publish without them.
-  macos:
-    permissions:
-      contents: read
-    uses: $/.github/workflows/nightly-macos.yml
 
   publish-crates:
     # cargo orders needs-core before needs. A version already on crates.io is skipped, so a re-run after a later

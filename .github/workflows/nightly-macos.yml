@@ -2,6 +2,7 @@
 # The job is that of ci.yml (input `macos`), so the steps live in one place. release.yml calls this workflow and
 # publishes only when it passes. A failed test is a red job; a job that got no runner shows as cancelled and
 # `verdict` names it "not run".
+# GitHub-hosted runner only (public repo).
 name: nightly-macos
 
 on:
@@ -30,6 +31,7 @@ jobs:
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions: {}
     steps:
       - name: Say whether macOS was tested
         env:
