@@ -19,7 +19,7 @@ on:
         type: string
         required: false
       macos:
-        description: Run the macOS test job instead of the gate jobs (nightly-macos.yml sets it).
+        description: Run the macOS test job instead of the Linux, Windows and gate jobs (nightly-macos.yml sets it).
         type: boolean
         required: false
         default: false
@@ -35,9 +35,9 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  # macOS runs nightly and before a release (nightly-macos.yml), not on a pull request or main run: GitHub often gives
+  # no macOS runner, and that turned them red.
   test:
-    # macOS runs nightly and before a release, not here: GitHub often gives no macOS runner, and that turned pull
-    # requests and main red.
     name: test (${{ matrix.os }})
     strategy:
       fail-fast: false

@@ -3,4 +3,4 @@ kind: component
 name: "T4 nightly"
 tags: [tier]
 lane: Nightly
-description: ".github/workflows/nightly.yml, daily on main (GitHub-hosted): just q-check (with cargo-deny against current advisories) and just q-secrets. .github/workflows/nightly-macos.yml, daily and before a release: the macOS tests; a job with no runner is reported as not run. Weekly Dependabot bumps. .github/workflows/security.yml, weekly and on a lockfile or workflow change: the shared security check (findings on the Security tab)."
+description: ".github/workflows/nightly.yml, daily on main (GitHub-hosted): just q-check (with cargo-deny against current advisories) and just q-secrets. .github/workflows/nightly-macos.yml, daily, on dispatch and before a release: fmt, clippy and tests on macOS; a verdict job says NOT RUN when no runner came. Weekly Dependabot bumps. .github/workflows/security.yml, weekly and on a lockfile or workflow change: the shared security check (findings on the Security tab)."
