@@ -43,7 +43,6 @@ if [[ -f web/package.json ]]; then
 else
     tool want node "needed by the markdownlint hook (fnm + Node)"
 fi
-tool want tmux "install tmux (Claude sessions: just cc-1)"
 tool want claude "https://claude.com/claude-code"
 if [[ -x .venv/bin/prek ]] || command -v prek >/dev/null 2>&1; then
     row ok prek "$(uv run prek --version 2>/dev/null | head -n 1 || echo found)"
@@ -87,18 +86,6 @@ if command -v "${cmd}" >/dev/null 2>&1; then
     row ok "${cmd} command" "$(command -v "${cmd}")"
 else
     row warn "${cmd} command" "just setup-shortcuts"
-fi
-
-if [[ "$(uname -s)" == Linux ]] && command -v systemctl >/dev/null 2>&1; then
-    echo "== services"
-    if [[ "$(loginctl show-user "$(id -un)" --property=Linger --value 2>/dev/null)" == yes ]]; then
-        row ok "linger" "user services run at boot"
-    else
-        row warn "linger" "sudo loginctl enable-linger $(id -un)"
-    fi
-    timers="$(systemctl --user list-timers --all --no-legend 'claude-rc-*' 2>/dev/null \
-        | grep -o 'claude-rc-[a-z0-9-]*\.timer' | sed 's/\.timer$//' | tr '\n' ' ' || true)"
-    row ok "rc autostart" "${timers:-none (just cc-rc-autostart)}"
 fi
 
 # A variant (variants/) adds its own checks here with row/tool; the file exists only in a repo made from one.

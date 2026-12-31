@@ -14,7 +14,7 @@ Full list of the recipes AGENTS.md points to.
   `just/core-recipes.yaml` exists under its group; in a repo made from the template the shared files (`.repo-template.yaml`)
   match the template at `ref` (`--update` syncs them, never commits). Core names are never renamed or regrouped; a
   rename keeps the old name one release as an alias in `just/aliases.just` (`# remove after <date>`).
-  [HQ just-recipe-vocabulary](https://github.com/evocaslab/hq/blob/main/practices/just-recipe-vocabulary.md).
+  HQ practice `just-recipe-vocabulary`.
 - `just q-lint`: ruff with unsafe fixes, then the type-hatch check; review `git diff` after it.
 - `just q-integrity`: flag a branch diff that weakens a gate unless a commit has a `Gate-change:` line.
 - `just q-secrets`: gitleaks over the whole history (the commit hook scans staged changes); a real hit is
@@ -22,15 +22,10 @@ Full list of the recipes AGENTS.md points to.
 - `just git-cleanup`: delete agent branches already merged into `origin/main`.
 - `just setup-all`: set up a machine (just + completion, uv environment + git hooks, repo shortcut), then
   `just setup-check` (read-only report). `just setup-upgrade`: uv, uv tools, hook revisions.
-- `just docs-backlog` (`--status <s>`): open backlog items by status.
-- `just docs-questions` (`--answered`): open maintainer questions (GitHub issues); `just docs-questions-ask`
-  asks one; `scripts/docs/questions.sh wait [minutes]` blocks until one gets an answer (only when nothing else is
-  pickable).
-- `just docs-chores`: recurring chores with the last run (`Chore: <id>` commit trailer) and whether they are due.
 - markdownlint (a prek hook) needs Node.js on PATH.
 
 Opt in later, once the suite takes minutes or there is browser e2e (not shipped here, the reasoning is in
-[HQ quality-gate](https://github.com/evocaslab/hq/blob/main/practices/quality-gate.md)): a heavy-check lock so
+HQ practice `quality-gate`): a heavy-check lock so
 parallel agent sessions run one full suite per machine (`heavy-lock.sh`, `q-lock`, `GATE_PRIORITY=land` for a
 landing run), and a `docs/FLAKY_TESTS.md` table for tests that pass on retry
-([HQ testing](https://github.com/evocaslab/hq/blob/main/practices/testing.md#flaky_tests-doc)).
+(HQ practice `testing`).

@@ -1,7 +1,7 @@
 # Brand book: needs
 
-Source of truth for colours, fonts and assets: `brand/brand.yaml`; the name lives in `brand/brand.config.json`. Files
-in `brand/generated/` come from `brandforge build` and are never edited by hand (`brandforge check . --strict`).
+Source of truth for colours, fonts and assets: [brand/brand.yaml](../brand/brand.yaml); the name lives in
+`brand/brand.config.json`. Files in `brand/generated/` come from `brandforge build` and are never edited by hand (`brandforge check . --strict`).
 
 **Tagline.** What a repo needs, written down and checked.
 

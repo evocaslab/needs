@@ -7,39 +7,40 @@ Keep this project simple, readable and easy to extend. Prefer the smallest chang
 the task; do not refactor outside its scope unless asked.
 
 General practices (Python style, typing, data, errors and logging, CLI/GUI, tests, subagents)
-live in HQ: [evocaslab/hq `practices/`](https://github.com/evocaslab/hq/tree/main/practices).
+live in the maintainer's private HQ practices, named below by slug ("HQ practice `quality-gate`").
 This file holds only what is specific to this repo; it wins where the two differ.
 
-- The README is the front door: it starts with how to run the repo and is updated in the same commit as any change to a command, recipe, config key, check or layout; run its Quick start once before landing ([HQ docs-match-code](https://github.com/evocaslab/hq/blob/main/practices/docs-match-code.md#the-readme-is-the-front-door)).
+- The README is the front door: it starts with how to run the repo and is updated in the same commit as any change to a command, recipe, config key, check or layout; run its Quick start once before landing (HQ practice `docs-match-code`).
 
 ## Read when
 
 | Task | Read |
 | --- | --- |
-| Branching, landing | "Git flow" below; [HQ git-worktrees-and-autoland](https://github.com/evocaslab/hq/blob/main/practices/git-worktrees-and-autoland.md) |
-| Checks, the gate | [HQ quality-gate](https://github.com/evocaslab/hq/blob/main/practices/quality-gate.md), [lint-strictness](https://github.com/evocaslab/hq/blob/main/practices/lint-strictness.md) |
-| Writing Python, tests | [HQ python-style](https://github.com/evocaslab/hq/blob/main/practices/python-style.md), [testing](https://github.com/evocaslab/hq/blob/main/practices/testing.md) |
-| Dependencies, `just` recipes, scripts | [HQ tooling-and-deps](https://github.com/evocaslab/hq/blob/main/practices/tooling-and-deps.md), [just-task-runner](https://github.com/evocaslab/hq/blob/main/practices/just-task-runner.md) |
-| Architecture page, diagrams | `ARCHITECTURE.md`; [HQ architecture-diagrams](https://github.com/evocaslab/hq/blob/main/practices/architecture-diagrams.md) |
-| Backlog, chores, changelog, decisions | [docs/README.md](docs/README.md) (`just docs-backlog`) |
+| Branching, landing | "Git flow" below; HQ practice `git-worktrees-and-autoland` |
+| Checks, the gate | HQ practice `quality-gate`, HQ practice `lint-strictness` |
+| Writing Python, tests | HQ practice `python-style`, HQ practice `testing` |
+| Dependencies, `just` recipes, scripts | HQ practice `tooling-and-deps`, HQ practice `just-task-runner` |
+| Architecture page, diagrams | `ARCHITECTURE.md`; HQ practice `architecture-diagrams` |
+| Chores, changelog, decisions | [docs/README.md](docs/README.md) |
 | Delegating to subagents or the local model | [docs/agents/subagents.md](docs/agents/subagents.md) |
-| Long unattended sessions (`/autopilot`) | [HQ autonomous-sessions](https://github.com/evocaslab/hq/blob/main/practices/autonomous-sessions.md) |
+| Long unattended sessions (`/autopilot`) | HQ practice `autonomous-sessions` |
 | Running a service: health, logs, incidents, data, releases | "Operations" below |
-| Setting up a machine | `just setup-all`; [HQ dev-environment](https://github.com/evocaslab/hq/blob/main/practices/dev-environment.md) |
+| Setting up a machine | `just setup-all`; HQ practice `dev-environment` |
 
 ## Workflow
 
 1. Never edit on `main`: work in a branch inside a worktree (below). Read-only questions need no branch.
 2. Read the relevant code and tests before editing.
 3. Make the narrowest change, with tests for changed behavior.
-4. Track work in files: every request not finished in the same session, and every follow-up you leave for
-   later, becomes `docs/backlog/B-YYMMDD-<slug>.md` at once; delete the file in the commit that finishes it
-   (no `done` status). `just docs-backlog` before picking work; `just docs-backlog-check` validates.
-   Questions for the maintainer are `maintainer-question` GitHub issues, asked with `just docs-questions-ask`
-   (`scripts/docs/questions.sh`); do not stop for them (take the safe, reversible option meanwhile and say so in
-   the question). Rules: [HQ maintainer-questions](https://github.com/evocaslab/hq/blob/main/practices/maintainer-questions.md).
+4. Tasks live in HQ's backlog, not in this repo: every request not finished in the same session, and every follow-up
+   you leave for later, is filed there at once (`hq` MCP `backlog_file` in HQ, `repo: evocaslab/needs`) and closed with
+   `backlog_done`; never add `docs/backlog/B-*.md` files. How: HQ `practices/tasks-in-hq.md`.
+   Questions for the maintainer are `maintainer-question` GitHub issues
+   (`gh issue create --label maintainer-question`); do not stop for them (take the safe, reversible option meanwhile and
+   say so in the question). Rules: HQ
+   `practices/maintainer-questions.md`.
    A step only the maintainer can do (deploy, publish, login) is a `manual-action` issue
-   (`just docs-actions-add`, list with `just docs-actions`), never only a line in chat.
+   (`gh issue create --label manual-action`), never only a line in chat.
 5. `just q-fast` while editing; `just q-check` (the full gate) before calling it done.
 6. Land (below) and report what landed and which checks ran.
 
@@ -50,26 +51,29 @@ This file holds only what is specific to this repo; it wins where the two differ
   stricter, then restructure; only then suppress one line with a rule code and a reason, or turn a rule off in config
   with a commented reason. Never a bare `# noqa` or `# type: ignore`, a `cast`, a skipped test, a lowered threshold,
   `continue-on-error` or `|| true` on a check. Details:
-  [HQ lint-strictness](https://github.com/evocaslab/hq/blob/main/practices/lint-strictness.md).
+  HQ practice `lint-strictness`.
 - Dependencies resolve with a 7-day cooldown (`[tool.uv] exclude-newer = "7 days"`); an urgent fix gets
   `exclude-newer-package` after reading its advisory. Never commit a secret: the gitleaks hook stops it, a real hit
-  is rotated. Details: [HQ supply-chain-security](https://github.com/evocaslab/hq/blob/main/practices/supply-chain-security.md).
+  is rotated. Details: HQ practice `supply-chain-security`.
 - **Needs**: `needs.yaml` states what the repo needs per context (tools, packages, services, display, env names,
   network); add a new need in the same commit that introduces it, then `just dev-run lint` and `just dev-run render` (the table
   between the markers in `docs/needs.md` is generated). Never copy a pinned version into it. This repo is the only implementation
-  of `needs` (the Rust binary); there is no Python copy. Details: HQ
-  [needs-by-context](https://github.com/evocaslab/hq/blob/main/practices/needs-by-context.md).
-- To find HQ practices or backlog items, call the `hq` MCP tools first (`practices_for`, `practices_get`, `practices_search`, `backlog_list`, `backlog_get`; load them with ToolSearch `hq`); fall back to the HQ checkout's files and `just` when the server is not connected. Reasoning: HQ [agent-instructions](https://github.com/evocaslab/hq/blob/main/practices/agent-instructions.md#use-the-mcp-for-practices-and-tasks).
+  of `needs` (the Rust binary); there is no Python copy. Details: [practices/needs-by-context.md](practices/needs-by-context.md).
+- To find HQ practices or backlog items, call the `hq` MCP tools first (`practices_for`, `practices_get`, `practices_search`, `backlog_list`, `backlog_get`; load them with ToolSearch `hq`); fall back to the HQ checkout's files and `just` when the server is not connected. Reasoning: HQ practice `agent-instructions`.
 - Change repo files with the Edit and Write tools, never `cat >`, `sed -i` or a heredoc through Bash: the command guard
   denies them and every denial costs a turn. For a change in many files, Write a script and run it. Reasons:
-  [practices/agent-instructions.md](https://github.com/evocaslab/hq/blob/main/practices/agent-instructions.md).
+  HQ practice `agent-instructions`.
+- Licences (`REUSE.toml`, checked by the `reuse` hook): code `MIT OR Apache-2.0`, documentation CC BY 4.0, name and
+  artwork all rights reserved (`TRADEMARKS.md`); a third-party file gets its own holder and licence there. Outside
+  commits are signed off (`CONTRIBUTING.md`).
 - Conformance: edit-rule-present, dev-flow
-- Development flow: this repo follows [HQ dev-flow](https://github.com/evocaslab/hq/blob/main/practices/dev-flow.md)
+- Development flow: this repo follows [HQ practices/dev-flow.md](https://hq.evocaslab.com/id/P-d3vf1/dev-flow)
   (kind: library, a CLI published to crates.io and PyPI; release by tag `vX.Y.Z`); its path, with the tiers it lacks,
   is the Atlas model `docs/architecture/dev-flow/`, updated with any change to hooks, workflows or release recipes.
 - T0 commit: the `prek` commit hooks. T1 push: `just q-gate-bg`, advisory. T2 landing: `just q-check` on the branch
   merged with `origin/main`, run by the maintainer's ship command, which updates main. T3 after merge: `ci.yml` on
-  `main`. T4 nightly: `nightly.yml` (`just q-check` and `just q-secrets` on `main`). A red T3 or T4 blocks a deploy and
+  `main`. T4 nightly: `nightly.yml` (`just q-check` and `just q-secrets` on `main`) and `nightly-macos.yml` (the macOS
+  tests, also run by `release.yml` before it publishes). A red T3 or T4 blocks a deploy and
   a release tag, never a landing.
 - A refusal at commit or landing is fixed at its cause on the branch, then run again. Never `--no-verify` or `SKIP=`,
   never a hand-written push to main; a weakened gate needs a `Gate-change:` line.
@@ -77,40 +81,40 @@ This file holds only what is specific to this repo; it wins where the two differ
   continues, and lands only by the dev flow.
 - Accessibility: every UI targets WCAG 2.2 AA; a web variant's gate runs `eslint-plugin-vuejs-accessibility`
   `flat/recommended` as errors and an axe check with a canary that must fail
-  ([HQ accessibility](https://github.com/evocaslab/hq/blob/main/practices/accessibility.md)).
+  (HQ practice `accessibility`).
 
 ## Slow tests
 
 Every full run prints the slowest tests: pytest `--durations=10 --durations-min=1.0` (in `pyproject.toml`; a variant
 adds Vitest `slowTestThreshold: 300` or nextest `slow-timeout`, see its section). Do not raise them to hide a slow test;
 fix the test or file a backlog item.
-[HQ continuous-improvement](https://github.com/evocaslab/hq/blob/main/practices/continuous-improvement.md#tests-as-a-measured-system).
+HQ practice `continuous-improvement`.
 
 ## Gate integrity
 
 - Never weaken a gate to get green: no skipped, `xfail`ed or deleted tests, removed assertions, raised timeouts,
   `--no-verify`, or bare suppressions, unless the commit carries a `Gate-change: <reason>` line.
-  [HQ review-lenses](https://github.com/evocaslab/hq/blob/main/practices/review-lenses.md#gate-integrity).
+  HQ practice `review-lenses`.
 - Run `just q-integrity` on the branch before landing.
 - The command guard hook (blocks `rm -rf ~`, force-push to main, `--no-verify`) is user-level in `~/.claude`; nothing
-  to do per repo. [HQ agent-security](https://github.com/evocaslab/hq/blob/main/practices/agent-security.md#command-guard).
+  to do per repo. HQ practice `agent-security`.
 
 ## Commands
 
 `just` lists every recipe. While editing: `just q-fast`; before calling it done: `just q-check` (the full gate, which
-records a pass `just q-passed` checks); before landing: `just q-integrity`. The other gate stages, secrets, backlog,
-questions, chores and setup recipes are in [docs/agents/commands.md](docs/agents/commands.md). markdownlint (a prek hook)
+records a pass `just q-passed` checks); before landing: `just q-integrity`. The other gate stages, secrets and setup
+recipes are in [docs/agents/commands.md](docs/agents/commands.md). markdownlint (a prek hook)
 needs Node.js on PATH.
 
 ## Git flow
 
 ```bash
 git fetch origin
-git worktree add -b <type>/<short-name> .worktrees/<short-name> origin/main
+git worktree add -b <type>/<short-name> .claude/worktrees/<short-name> origin/main
 ```
 
 - Commits are Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`).
-- Branches: `feat/…`, `fix/…`, `chore/…`, `docs/…`. Worktrees stay in `.worktrees/` (gitignored).
+- Branches: `feat/…`, `fix/…`, `chore/…`, `docs/…`. Worktrees stay in `.claude/worktrees/` (gitignored).
 - Push every commit right away; work in progress goes to the work branch only. Never leave `main` ahead of
   `origin/main`.
 - Land when the gate is green, only by the T2 step of the development flow, which merges `origin/main` first and
@@ -131,9 +135,9 @@ git worktree add -b <type>/<short-name> .worktrees/<short-name> origin/main
 | `q-` | `quality` | `quality.just` | lint, types, tests, the gate |
 | `git-` | `git` | `git.just` | branch and worktree housekeeping |
 | `dev-` | `dev` | `dev.just` | `dev-run`, `dev-build`: `n/a` stubs until the repo has an app (variants replace them) |
-| `docs-` | `docs` | `docs.just` | backlog listing and check, maintainer questions |
+| `docs-` | `docs` | `docs.just` | `n/a` stubs: no backlog, question or chore tooling here |
 | `setup-` | `setup` | `setup.just` | machine setup, check, upgrade, uv pins |
-| `cc-` | `claude` | `claude.just` | Claude Code sessions in tmux, Remote Control autostart |
+| `cc-` | `claude` | `claude.just` | `n/a` stubs: no session launcher here |
 | `release-` | `release` | `release.just` | release checks before tagging |
 
 A new area gets a new module, prefix and group, an `import` in `justfile`, and a row here. Scripts are
@@ -145,16 +149,16 @@ bash 3.2 compatible (`set -euo pipefail`, usage header, executable bit); Python 
 Rules for a repo that runs a service or keeps data; mark a rule "n/a" in the repo's own file when it does not
 apply yet. Start from the stubs `docs/runbook.md` and `docs/incidents/`.
 
-- Observability and incidents ([HQ page](https://github.com/evocaslab/hq/blob/main/practices/observability-and-incidents.md)),
+- Observability and incidents (HQ practice `observability-and-incidents`),
   once a service runs unattended: liveness and readiness routes, structured logs without secrets, an external check
   that tells the maintainer; keep `docs/runbook.md` current in the same branch as any change to a failure mode;
   after an incident write `docs/incidents/I-YYMMDD-<slug>.md` and turn each follow-up into a backlog item.
-- Backup and restore ([HQ page](https://github.com/evocaslab/hq/blob/main/practices/backup-and-restore.md)), once
+- Backup and restore (HQ practice `backup-and-restore`), once
   the repo keeps data: inventory, RPO and RTO in the runbook; a scheduled, verified backup with a copy off the host
   (SQLite: online backup API, never `cp` a live database); a restore drill before the repo counts as done and then
   quarterly (a row in `docs/CHORES.md`). State is declared in `backup.yaml` (`stateless: true` while there is none);
   a new volume or database gets its entry in the same change.
-- Releases and versions ([HQ page](https://github.com/evocaslab/hq/blob/main/practices/releases-and-versions.md)):
+- Releases and versions (HQ practice `releases-and-versions`):
   cut from a green `main` by a recipe, never by hand; `just release-check` (`scripts/release/check.sh`) fails when
   the tag differs from the pyproject version, the tree is dirty or the tag exists (point it at the released
   package's pyproject); SemVer for packages; release notes from `docs/changelog/`; publishing and promoting to
@@ -167,8 +171,8 @@ apply yet. Start from the stubs `docs/runbook.md` and `docs/incidents/`.
 ## Rust service
 
 This repo is a Rust workspace service (variant `rust-workspace` of the template; rules:
-[HQ rust-service](https://github.com/evocaslab/hq/blob/main/practices/rust-service.md),
-[rust-service-tooling](https://github.com/evocaslab/hq/blob/main/practices/rust-service-tooling.md)). Where it differs
+HQ practice `rust-service`,
+HQ practice `rust-service-tooling`). Where it differs
 from the text above, this section wins.
 
 - The uv/Python part (`scripts/`, `tests/`) is repo tooling only; the code is the cargo workspace in `crates/`:
@@ -196,4 +200,4 @@ from the text above, this section wins.
   package is `crates/needs/pyproject.toml` (maturin, `bindings = "bin"`, version from Cargo.toml). An agent never
   pushes a release tag: publishing is the maintainer's step.
 - Run the gate as a background job with `just q-gate-bg` and read it with `just q-gate-result`, never a hand-rolled
-  `just q-check > log; tail` chain ([HQ prepared-commands](https://github.com/evocaslab/hq/blob/main/practices/prepared-commands.md)).
+  `just q-check > log; tail` chain (HQ practice `prepared-commands`).

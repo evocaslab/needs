@@ -1,4 +1,4 @@
-# CI: fmt, clippy and tests on Linux, macOS and Windows, then cargo-deny. Every job runs on a GitHub-hosted runner
+# CI: fmt, clippy and tests on Linux and Windows, then cargo-deny; macOS runs in nightly-macos.yml (input `macos`). Every job runs on a GitHub-hosted runner
 # (a public repo never uses a self-hosted one; HQ practices/github-actions-runners.md).
 # Actions are pinned by commit SHA (the tag in the comment); the token can only read (HQ supply-chain-security).
 name: ci
@@ -7,12 +7,28 @@ on:
   push:
     branches: [main]
   pull_request:
+  # autofix.yml calls the gate on its own commit: a push with GITHUB_TOKEN starts no run.
+  workflow_call:
+    inputs:
+      ref:
+        description: The commit to gate (empty means the commit of the event).
+        type: string
+        required: false
+      base:
+        description: A branch to merge into `ref` before the gate, as a pull request run does (empty means none).
+        type: string
+        required: false
+      macos:
+        description: Run the macOS test job instead of the gate jobs (nightly-macos.yml sets it).
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -20,44 +36,108 @@ env:
 
 jobs:
   test:
+    # macOS runs nightly and before a release, not here: GitHub often gives no macOS runner, and that turned pull
+    # requests and main red.
     name: test (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: ${{ fromJSON(inputs.macos && '["macos-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
           persist-credentials: false
+      # A conflict fails the gate. The merge stays on the runner.
+      - name: Merge the base branch
+        if: inputs.base != ''
+        shell: bash
+        env:
+          BASE: ${{ inputs.base }}
+        run: git -c user.name=gate -c user.email=gate@localhost merge --no-edit "origin/$BASE"
       # Installs the compiler, rustfmt and clippy that rust-toolchain.toml pins.
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
+      # The Python stages of `just q-check` (scripts/ and tests/), on one OS. They sit in this job because its
+      # check is required on `main`, so Python cannot land ungated.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: runner.os == 'Linux'
+        with:
+          enable-cache: false
+      - name: python checks
+        if: runner.os == 'Linux'
+        run: |
+          uv sync --locked
+          uv run ruff format --check .
+          uv run ruff check --no-fix .
+          uv run --script scripts/quality/check_type_hatches.py
+          uv run --script scripts/docs/check_architecture.py
+          uv run basedpyright
+          uv run pytest --numprocesses auto
 
   deny:
+    if: ${{ !inputs.macos }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
           persist-credentials: false
-      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+      # A conflict fails the gate. The merge stays on the runner.
+      - name: Merge the base branch
+        if: inputs.base != ''
+        shell: bash
+        env:
+          BASE: ${{ inputs.base }}
+        run: git -c user.name=gate -c user.email=gate@localhost merge --no-edit "origin/$BASE"
+      - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
         with:
           tool: cargo-deny
       - run: cargo deny check
 
   masthead:
+    if: ${{ !inputs.macos }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
           persist-credentials: false
+      # A conflict fails the gate. The merge stays on the runner.
+      - name: Merge the base branch
+        if: inputs.base != ''
+        shell: bash
+        env:
+          BASE: ${{ inputs.base }}
+        run: git -c user.name=gate -c user.email=gate@localhost merge --no-edit "origin/$BASE"
       # The README top block is generated from dossier.yaml; drift fails here.
-      - uses: evocaslab/dossier@4c586b3404e4a440ac471e948def53f5fd0df7ae # v0.3.0
+      - uses: evocaslab/dossier@a982996a5422b47c882f6fae5a9559a05dd0d51d # v0.9.0
         with:
           mode: masthead-check
+
+  # The one required check: green only when every job above is green.
+  gate:
+    if: ${{ always() && !inputs.macos }}
+    needs: [test, deny, masthead]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: All jobs passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results: $RESULTS"
+          for result in $RESULTS; do
+            [ "$result" = success ] || exit 1
+          done

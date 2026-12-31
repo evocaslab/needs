@@ -1,56 +1,42 @@
-# Claude Code Remote Control sessions in tmux, named <machine>-<project>-<slot> (scripts/claude/claude-tmux.sh),
-# and the per-project autostart of the Remote Control server (scripts/claude/claude-rc-autostart.sh).
+# Claude Code sessions: needs has no session launcher of its own (HQ starts sessions). The core vocabulary names
+# stay as `n/a` stubs (HQ practices/just-recipe-vocabulary.md).
 
-# Start Claude session 1 if needed and attach to it
+# n/a: no session launcher here
 [group('claude')]
-cc-1:
-    scripts/claude/claude-tmux.sh up 1
+cc-1 *args:
+    @echo "n/a: no session launcher in this repo, run claude in a terminal"
 
-# Start Claude session 2 if needed and attach to it
+# n/a: no session launcher here
 [group('claude')]
-cc-2:
-    scripts/claude/claude-tmux.sh up 2
+cc-2 *args:
+    @echo "n/a: no session launcher in this repo, run claude in a terminal"
 
-# Start a Claude session for any slot (number or word) if needed and attach; extra args go to claude
+# n/a: no session launcher here
 [group('claude')]
-[positional-arguments]
-cc-up slot *args:
-    scripts/claude/claude-tmux.sh up "$@"
+cc-up *args:
+    @echo "n/a: no session launcher in this repo, run claude in a terminal"
 
-# Close the Claude session of any slot
+# n/a: no session launcher here
 [group('claude')]
-[positional-arguments]
-cc-down slot:
-    scripts/claude/claude-tmux.sh down "$@"
+cc-down *args:
+    @echo "n/a: no session launcher in this repo"
 
-# List this machine's Claude sessions for this repo
+# n/a: no session launcher here
 [group('claude')]
-cc-ls:
-    scripts/claude/claude-tmux.sh ls
+cc-ls *args:
+    @echo "n/a: no session launcher in this repo"
 
-# Start the Remote Control server (spawns sessions from claude.ai/code and the mobile app) if needed and attach
+# n/a: no Remote Control server here
 [group('claude')]
-[positional-arguments]
 cc-rc *args:
-    scripts/claude/claude-tmux.sh up rc "$@"
+    @echo "n/a: no Remote Control launcher in this repo, run claude remote-control"
 
-# Close the Remote Control server (an autostart timer brings it back within 5 minutes)
+# n/a: no Remote Control server here
 [group('claude')]
-cc-rc-down:
-    scripts/claude/claude-tmux.sh down rc
+cc-rc-down *args:
+    @echo "n/a: no Remote Control launcher in this repo"
 
-# Start this repo's Remote Control server at boot and restore it within 5 minutes (Linux: systemd user timer; macOS: launchd); args go to claude remote-control
+# n/a: no Remote Control autostart here
 [group('claude')]
-[positional-arguments]
 cc-rc-autostart *args:
-    scripts/claude/claude-rc-autostart.sh on "$@"
-
-# Stop autostarting this repo's Remote Control server (the running one stays)
-[group('claude')]
-cc-rc-autostart-off:
-    scripts/claude/claude-rc-autostart.sh off
-
-# List every project's Remote Control autostart on this machine
-[group('claude')]
-cc-rc-autostart-ls:
-    scripts/claude/claude-rc-autostart.sh ls
+    @echo "n/a: no Remote Control autostart in this repo"

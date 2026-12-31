@@ -96,8 +96,8 @@ impl Host for FakeHost {
     fn env(&self, name: &str) -> Option<String> {
         self.env.get(name).map(|value| (*value).to_owned())
     }
-    fn run(&self, _argv: &[&str], _timeout: Duration) -> Option<String> {
-        None
+    fn run(&self, argv: &[&str], _timeout: Duration) -> Option<String> {
+        (argv.last() == Some(&"--version")).then(|| format!("{} 2.0.0\n", argv.join(" ")))
     }
     fn render_node(&self) -> Option<bool> {
         None
@@ -403,6 +403,9 @@ fn render_keeps_the_text_of_a_hand_written_needs_page() {
 fn render_writes_blocks_and_check_detects_staleness() {
     let dir = tempfile::tempdir().unwrap();
     let root = repo(dir.path(), GOOD);
+    // Before any generated block or table exists, the check reports problems.
+    write(&root.join("README.md"), "# Repo\n");
+    assert_ne!(generated_problems(&root).unwrap(), Vec::<String>::new());
     // A README that holds the block itself keeps its table there.
     write(
         &root.join("README.md"),
@@ -661,4 +664,50 @@ fn toolset_and_override_lint() {
         &lint(&repo(dir.path(), &no_version)),
         "`override` needs the tool's `version`"
     ));
+}
+
+#[test]
+fn render_check_verifies_the_named_setup_check_script() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = repo(
+        dir.path(),
+        "version: 1\nneeds:\n  - kind: tool\n    name: git\n    contexts: [develop]\n    \
+         level: required\n    why: version control\n    check: command\n",
+    );
+    let root = root.to_str().unwrap();
+    write(&dir.path().join("README.md"), "# x\n");
+    let script = dir.path().join("check.sh");
+    write(&script, &format!("{SETUP_BEGIN}\n{SETUP_END}\n"));
+    let render = ["render", "--setup-check", "check.sh", "--root", root];
+    let check = [
+        "render",
+        "--check",
+        "--setup-check",
+        "check.sh",
+        "--root",
+        root,
+    ];
+    assert_eq!(cli(&render).0, 0);
+    let (code, out) = cli(&check);
+    assert_eq!(code, 0, "{out}");
+    write(&script, &format!("{SETUP_BEGIN}\nstale\n{SETUP_END}\n"));
+    let (code, out) = cli(&check);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("check.sh: stale"), "{out}");
+    write(&script, "echo no block here\n");
+    let (code, out) = cli(&check);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("check.sh: no-block"), "{out}");
+}
+
+#[test]
+fn self_check_fails_on_a_minimum_it_cannot_read() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = repo(
+        dir.path(),
+        "version: 1\nneeds:\n  - kind: tool\n    name: needs\n    min: latest\n    contexts: [develop]\n    \
+         level: required\n    why: checks\n    check: command\n",
+    );
+    let (code, out) = cli(&["self-check", "--root", root.to_str().unwrap()]);
+    assert_eq!(code, 1, "{out}");
 }
