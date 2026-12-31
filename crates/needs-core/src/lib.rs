@@ -8,6 +8,7 @@ pub mod ci;
 pub mod model;
 pub mod pin;
 pub mod py;
+pub mod record;
 pub mod render;
 pub mod report;
 pub mod yaml;

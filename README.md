@@ -102,6 +102,10 @@ just dev-build                                  # release build: target/release/
 
 Every command takes `--root` (default: the current folder).
 
+`check`, `lint` and `ci` also take `--format check-result`: they print
+[`check-result/1`](https://github.com/evocaslab/ommascore/blob/main/docs/spec.md) records, one per line. The exit code
+is that of the text run; a run that cannot check prints one `error` record and exits 2.
+
 In a file that is neither TOML nor JSON, `pinned_by: file#NAME` reads the line `NAME=value`.
 
 `check` never answers `ok` for what it could not check. A tool whose version cannot be read is `unknown`, which fails
