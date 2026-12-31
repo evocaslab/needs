@@ -46,6 +46,7 @@ All notable changes. Versions follow semver. Per-branch notes are in [docs/chang
 - Changed (stricter): `needs check --part` with a part that no need has exits 2.
 - Changed (stricter): `needs ci` reports `unknown` and exits 1 when a workflow file is not valid YAML. A reader of
   `ci --json` has to treat the state `unknown` as a failure.
+- Fixed: `needs ci` no longer counts a commented-out or echoed `xvfb-run` or `playwright install` as use.
 
 ## 0.3.0 - 2026-12-22
 
