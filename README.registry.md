@@ -85,6 +85,7 @@ needs check --context develop   # what is missing on this machine for developmen
 
 ```bash
 bash scripts/setup/setup-just.sh                # install just (needs uv)
+# open a new shell (or add ~/.local/bin to PATH) if just was not already on PATH
 just setup-all                                  # tools and hooks (needs rustup; cargo-nextest and cargo-deny via `cargo install --locked`)
 just dev-run check --context develop            # this machine against the develop needs of the current folder
 just dev-run lint --root ~/dev/some-repo        # validate a needs.yaml
@@ -105,7 +106,8 @@ Every command takes `--root` (default: the current folder).
 
 `check`, `lint` and `ci` also take `--format check-result`: they print
 [`check-result/1`](https://github.com/evocaslab/ommascore/blob/main/docs/spec.md) records, one per line. The exit code
-is that of the text run; a run that cannot check prints one `error` record and exits 2.
+is that of the text run, except a run that cannot check (no `needs.yaml`, for `check` and `ci` one that does not lint,
+or `--part` with no need in `needs.yaml` or nothing to check in the context) prints one `error` record and exits 2.
 
 In a file that is neither TOML nor JSON, `pinned_by: file#NAME` reads the line `NAME=value`.
 

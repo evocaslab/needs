@@ -241,3 +241,46 @@ fn format_and_json_do_not_mix() {
     assert_eq!((code, out.len()), (2, 0));
     assert!(err.contains("cannot be used with"), "{err}");
 }
+
+#[test]
+fn empty_part_exits_1_in_text_and_2_in_check_result_as_agent_help_says() {
+    let yaml = format!(
+        "version: 1\nneeds:\n{}    part: web\n",
+        need("git", "required")
+    );
+    let (_dir, root) = repo(Some(&yaml));
+    let text_args = ["check", "--context", "release", "--part", "web"];
+    let (code, _, err) = needs(&text_args, &root);
+    assert_eq!(code, 1);
+    assert!(err.contains("nothing was checked"), "{err}");
+
+    let (code, out, _) = needs(
+        &[
+            "check",
+            "--context",
+            "release",
+            "--part",
+            "web",
+            "--format",
+            "check-result",
+        ],
+        &root,
+    );
+    assert_eq!(code, 2);
+    assert_eq!(out.len(), 1, "{out:?}");
+    let is_error = out.iter().all(|l| l.contains("\"outcome\":\"error\""));
+    assert!(is_error, "{out:?}");
+
+    let mut out = Vec::new();
+    let mut err = Vec::new();
+    let args = ["needs", "agent-help"];
+    let code = needs::cli::run(args, &Machine(&[]), &mut out, &mut err).unwrap();
+    assert_eq!(code, 0);
+    let help = String::from_utf8(out).unwrap();
+    let has_text_note = help.contains("--part has nothing to check in the context");
+    assert!(has_text_note, "{help}");
+    let (_, records) = help.split_once("\n--format check-result (").unwrap();
+    let flat = records.split_whitespace().collect::<Vec<_>>().join(" ");
+    let has_record_note = flat.contains("nothing to check in the context");
+    assert!(has_record_note, "{flat}");
+}
