@@ -61,7 +61,7 @@ fn needs(args: &[&str], root: &Path) -> (u8, Vec<String>, String) {
 fn repo(yaml: Option<&str>) -> (tempfile::TempDir, std::path::PathBuf) {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path().join("demo");
-    std::fs::create_dir(&root).unwrap();
+    std::fs::create_dir_all(&root).unwrap();
     if let Some(yaml) = yaml {
         std::fs::write(root.join("needs.yaml"), yaml).unwrap();
     }
