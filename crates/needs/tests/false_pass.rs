@@ -156,6 +156,10 @@ fn a_component_pin_without_a_rustc_version_is_unknown() {
 }
 
 #[test]
+#[expect(
+    clippy::unwrap_used,
+    reason = "test setup: a failed write fails the test"
+)]
 fn a_needs_file_that_is_not_utf8_is_refused() {
     let dir = repo("");
     std::fs::write(dir.path().join("needs.yaml"), b"version: 1\n# \xff\n").unwrap();
