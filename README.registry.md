@@ -5,8 +5,8 @@
 
 <p align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/evocaslab/needs/v0.3.0/brand/generated/lockup-dark.svg">
-  <img src="https://raw.githubusercontent.com/evocaslab/needs/v0.3.0/brand/logo-full.svg" alt="needs: what a repo needs, written down and checked" height="100">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/evocaslab/needs/v0.3.0/brand/generated/animated-mark-dark.svg">
+  <img src="https://raw.githubusercontent.com/evocaslab/needs/v0.3.0/brand/logo-mark-animated.svg" alt="needs: what a repo needs, written down and checked" height="100">
 </picture>
 </p>
 
@@ -14,7 +14,7 @@
 
 [![CI](https://github.com/evocaslab/needs/actions/workflows/ci.yml/badge.svg)](https://github.com/evocaslab/needs/actions/workflows/ci.yml) [![crates](https://img.shields.io/crates/v/evocaslab-needs)](https://crates.io/crates/evocaslab-needs)
 
-[Needs](https://github.com/evocaslab/needs/blob/v0.3.0/docs/needs.md) · [Changelog](https://github.com/evocaslab/needs/blob/v0.3.0/CHANGELOG.md) · [Releasing](https://github.com/evocaslab/needs/blob/v0.3.0/docs/RELEASING.md)
+[Docs site](https://docs.evocaslab.com/needs/) · [Needs](https://github.com/evocaslab/needs/blob/v0.3.0/docs/needs.md) · [Changelog](https://github.com/evocaslab/needs/blob/v0.3.0/CHANGELOG.md) · [Releasing](https://github.com/evocaslab/needs/blob/v0.3.0/docs/RELEASING.md)
 
 <!-- dossier:masthead:end -->
 
@@ -83,6 +83,8 @@ needs check --context develop   # what is missing on this machine for developmen
 ## Run
 
 ```bash
+bash scripts/setup/setup-just.sh                # install just (needs uv)
+# open a new shell (or add ~/.local/bin to PATH) if just was not already on PATH
 just setup-all                                  # tools and hooks (needs rustup; cargo-nextest and cargo-deny via `cargo install --locked`)
 just dev-run check --context develop            # this machine against the develop needs of the current folder
 just dev-run lint --root ~/dev/some-repo        # validate a needs.yaml
@@ -100,6 +102,11 @@ just dev-build                                  # release build: target/release/
 | `self-check` | 0 ok, 1 installed `needs` is older than `needs.yaml` asks for, 2 needs.yaml does not lint |
 
 Every command takes `--root` (default: the current folder).
+
+`check`, `lint` and `ci` also take `--format check-result`: they print
+[`check-result/1`](https://github.com/evocaslab/ommascore/blob/main/docs/spec.md) records, one per line. The exit code
+is that of the text run, except a run that cannot check (no `needs.yaml`, for `check` and `ci` one that does not lint,
+or `--part` with no need in `needs.yaml` or nothing to check in the context) prints one `error` record and exits 2.
 
 In a file that is neither TOML nor JSON, `pinned_by: file#NAME` reads the line `NAME=value`.
 
@@ -126,6 +133,9 @@ npx skills add evocaslab/needs
 
 Agents read `AGENTS.md` for the rules of this repo.
 
+The convention itself (when a repo writes `needs.yaml`, what goes in it, the schema) is
+[`practices/needs-by-context.md`](https://github.com/evocaslab/needs/blob/v0.3.0/practices/needs-by-context.md).
+
 ## Develop
 
 ```bash
@@ -144,7 +154,8 @@ Tests: `crates/needs/tests/ported.rs` holds every case of HQ's `test_needs.py`; 
 compares the binary with needs.py's output stored in `tests/golden/`. Those cases are synthetic (`sample-*`, never
 copies of real repos); the module docs of `golden.rs` list what each covers, and its `provenance` test fails on any
 other folder or on a file without the "Synthetic fixture" line. CI (`.github/workflows/ci.yml`) runs fmt, clippy and
-the tests on Linux, macOS and Windows, and cargo-deny. A daily `nightly` workflow runs the full gate (`just q-check`)
+the tests on Linux and Windows, and cargo-deny; the macOS tests run nightly, on dispatch and before a release
+(`nightly-macos.yml`). A daily `nightly` workflow runs the full gate (`just q-check`)
 and `just q-secrets` on `main`.
 
 crates.io and PyPI show `README.registry.md`, a generated copy of this file with links of the release tag. After

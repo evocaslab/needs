@@ -11,7 +11,7 @@ publish `evocaslab-needs` (the publish-age cooldown in `.cargo/config.toml`); re
 Both crates go out in one `cargo publish -p evocaslab-needs-core -p evocaslab-needs` call for the same reason: cargo
 then takes the sibling from the workspace, not from a registry version it must hold back.
 
-Practice: [HQ releases-and-versions](https://github.com/evocaslab/hq/blob/main/practices/releases-and-versions.md).
+Practice: HQ practice `releases-and-versions`.
 Nothing publishes from a branch or from `main`: the workflow starts only when a `v*` tag is pushed.
 
 ## One-time setup (before the first tag)
@@ -122,6 +122,7 @@ The workflow uses it only while the secret exists (a repository secret of the sa
 | `verify` | `versions.sh` (tag = every package version), tagged commit is on `main`, fmt, clippy, tests, cargo-deny, `cargo publish --dry-run` of both crates (it builds the packaged crates), `dossier registry --live` (the links of `README.registry.md` answer) |
 | `wheels` | maturin wheels: Linux x86_64 and aarch64 (manylinux), musl x86_64 and aarch64, macOS x86_64 and arm64, Windows x86_64 |
 | `sdist` | the source distribution |
+| `macos` | the macOS tests (`nightly-macos.yml`); nothing is attested or published until they pass, and a job that got no runner is reported as not run (rerun the failed jobs) |
 | `attest` | `SHA256SUMS` and a build-provenance attestation for every artifact |
 | `publish-crates` | `evocaslab-needs-core` and `evocaslab-needs` in one cargo call, each skipped when its version is on crates.io (environment `crates-io`); it uploads with `--no-verify`, so nothing is compiled next to the token |
 | `publish-pypi` | wheels and sdist by trusted publishing, `skip-existing` (environment `pypi`) |
@@ -130,10 +131,16 @@ The workflow uses it only while the secret exists (a repository secret of the sa
 Every job runs on a GitHub-hosted runner (as `ci.yml`); the aarch64 and musl wheels build in Docker containers
 (maturin-action), which those runners provide.
 
+The macOS wheels are built on Linux (`maturin build --zig`, with maturin and Zig pinned by hash in
+`.github/zigbuild/requirements.txt`), so a release does not wait for a hosted macOS runner to build. No linked crate
+needs the Apple SDK; one that does fails at the link step and needs a macOS runner again. The binary is not started in
+that job: the arm64 one is checked for its code signature.
+
 No standalone CLI archives from the shared release kit (`rust-cli-release` of `evocaslab/.github`), so no
 `cargo binstall` line either: in a trial on 2026-12-20 its cross-build from Linux failed for both macOS targets (the zig
 linker segfaulted, `ziglang` 0.14.1 and, for x86_64, 0.15.2; `needs` links `aws-lc-sys`). The wheels on the release carry
-the binary. Try again when `aws-lc-sys` is gone or the kit builds macOS on a macOS runner.
+the binary. `ziglang` 0.16.0 links `aws-lc-sys` for both targets (2026-12-29, the wheels above), so the kit can be
+tried again once it uses that zig.
 
 ## Rollback
 

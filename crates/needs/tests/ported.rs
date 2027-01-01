@@ -525,9 +525,9 @@ fn agent_help_lists_the_commands() {
     assert_eq!(code, 0);
     for word in [
         "check",
-        "lint [--json]",
+        "lint [--json | --format check-result]",
         "render",
-        "ci [--json]",
+        "ci [--json | --format check-result]",
         "self-check",
         "--json",
         "2 needs.yaml",

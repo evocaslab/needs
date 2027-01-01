@@ -27,6 +27,9 @@ path = [
   "brand/logo-mark-animated.svg",
   "brand/logo-mark-mono.svg",
   "brand/logo-mark.svg",
+  "docs/site/favicon.svg",
+  "docs/site/logo.svg",
+  "docs/site/og.png",
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 EvoCASLab"

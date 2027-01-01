@@ -1,4 +1,4 @@
-# CI: fmt, clippy and tests on Linux, macOS and Windows, then cargo-deny. Every job runs on a GitHub-hosted runner
+# CI: fmt, clippy and tests on Linux and Windows, then cargo-deny; macOS runs in nightly-macos.yml (input `macos`). Every job runs on a GitHub-hosted runner
 # (a public repo never uses a self-hosted one; HQ practices/github-actions-runners.md).
 # Actions are pinned by commit SHA (the tag in the comment); the token can only read (HQ supply-chain-security).
 name: ci
@@ -18,6 +18,11 @@ on:
         description: A branch to merge into `ref` before the gate, as a pull request run does (empty means none).
         type: string
         required: false
+      macos:
+        description: Run the macOS test job instead of the Linux, Windows and gate jobs (nightly-macos.yml sets it).
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -30,12 +35,14 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  # macOS runs nightly and before a release (nightly-macos.yml), not on a pull request or main run: GitHub often gives
+  # no macOS runner, and that turned them red.
   test:
     name: test (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: ${{ fromJSON(inputs.macos && '["macos-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -75,6 +82,7 @@ jobs:
           uv run pytest --numprocesses auto
 
   deny:
+    if: ${{ !inputs.macos }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -90,12 +98,13 @@ jobs:
         env:
           BASE: ${{ inputs.base }}
         run: git -c user.name=gate -c user.email=gate@localhost merge --no-edit "origin/$BASE"
-      - uses: taiki-e/install-action@796b71f44efba433c90f3fb578eeb2fc2e0c364c # v2.91.2
+      - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
         with:
           tool: cargo-deny
       - run: cargo deny check
 
   masthead:
+    if: ${{ !inputs.macos }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -112,13 +121,13 @@ jobs:
           BASE: ${{ inputs.base }}
         run: git -c user.name=gate -c user.email=gate@localhost merge --no-edit "origin/$BASE"
       # The README top block is generated from dossier.yaml; drift fails here.
-      - uses: evocaslab/dossier@49e09a4280c99b38f9ebed1028c5a16202c29ae6 # v0.6.0
+      - uses: evocaslab/dossier@1e760f1c8ee5cbb83e2d43258864e3ece9cb40d1 # v0.10.0
         with:
           mode: masthead-check
 
   # The one required check: green only when every job above is green.
   gate:
-    if: always()
+    if: ${{ always() && !inputs.macos }}
     needs: [test, deny, masthead]
     runs-on: ubuntu-latest
     timeout-minutes: 5

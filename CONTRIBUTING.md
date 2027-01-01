@@ -6,8 +6,9 @@ come within a week, and a closed issue is not a verdict on you. Forks are welcom
 ## Set up and check
 
 ```bash
-just setup-all   # tools and hooks (needs rustup; cargo-nextest and cargo-deny via `cargo install --locked`)
-just q-check     # the full gate: fmt, clippy, doc, tests, cargo-deny, script checks
+bash scripts/setup/setup-just.sh   # install just (needs uv)
+just setup-all                     # tools and hooks (needs rustup; cargo-nextest and cargo-deny via `cargo install --locked`)
+just q-check                       # the full gate: fmt, clippy, doc, tests, cargo-deny, script checks
 ```
 
 All steps must pass. Changed behaviour comes with tests. The working rules are in [AGENTS.md](AGENTS.md).
