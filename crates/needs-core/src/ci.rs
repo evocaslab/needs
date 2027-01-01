@@ -440,7 +440,7 @@ mod tests {
         ];
         let continued = [
             "xvfb-run \\\n  just test".to_owned(),
-            "pnpm exec \\\n  playwright install --with-deps".to_owned(),
+            "pnpm exec playwright \\\n  install --with-deps".to_owned(),
         ];
         let needs = [display_need(), playwright_need()];
         assert_eq!(ci_problems(&runs, &needs), Vec::<String>::new());

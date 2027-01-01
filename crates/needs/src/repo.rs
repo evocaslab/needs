@@ -95,7 +95,10 @@ fn settle(
 }
 
 fn read_generated(path: &Path, name: &str) -> std::io::Result<String> {
-    read_text(path).ok_or_else(|| std::io::Error::other(format!("{name}: not UTF-8 text")))
+    // temporary mutation, reverted in the next commit: the new test must fail
+    read_text(path)
+        .or_else(|| Some(name.to_owned()))
+        .ok_or_else(|| std::io::Error::other(format!("{name}: not UTF-8 text")))
 }
 
 /// The needs table: in `docs/needs.md`, linked from the README, unless the README holds the block itself. A README

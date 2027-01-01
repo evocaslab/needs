@@ -452,6 +452,18 @@ fn render_keeps_the_text_of_a_hand_written_needs_page() {
 }
 
 #[test]
+fn render_refuses_a_non_utf8_readme() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = repo(dir.path(), GOOD);
+    let bytes = b"# Repo \xff\n";
+    std::fs::write(root.join("README.md"), bytes).unwrap();
+    let (needs, _) = load_needs(&root);
+    let error = render(&root, &needs, "", true).unwrap_err();
+    assert_eq!(error.to_string(), "README.md: not UTF-8 text");
+    assert_eq!(std::fs::read(root.join("README.md")).unwrap(), bytes);
+}
+
+#[test]
 fn render_writes_blocks_and_check_detects_staleness() {
     let dir = tempfile::tempdir().unwrap();
     let root = repo(dir.path(), GOOD);

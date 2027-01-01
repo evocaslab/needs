@@ -160,6 +160,20 @@ fn a_python_that_uv_provides_meets_its_pin() {
 }
 
 #[test]
+fn a_python_on_path_that_answers_no_version_is_left_to_uv() {
+    let key = "pinned_by: .python-version";
+    let files = [(".python-version", "3.13.2\n")];
+    // a Windows Store stub: on PATH, but `--version` fails
+    let stub = Machine::new(&[
+        ("python -h", ""),
+        ("uv python find --no-python-downloads 3.13.2", "/x/python\n"),
+    ]);
+    assert_eq!(state(&stub, "python", key, &files), "ok");
+    let no_uv = Machine::new(&[("python -h", "")]);
+    assert_eq!(state(&no_uv, "python", key, &files), "unknown");
+}
+
+#[test]
 fn a_pre_release_pin_is_met_only_by_that_pre_release() {
     let key = "pinned_by: rust-toolchain";
     let beta = [("rust-toolchain", "1.91.0-beta.2\n")];
