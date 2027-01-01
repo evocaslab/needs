@@ -183,22 +183,18 @@ fn check_pin(
     let unprinted = pre_release(&pin).filter(|version| !manager && !names(&output, version));
     match pin_match(&pin, &found, manager) {
         PinMatch::Met if unprinted.is_none() => met,
+        _ if uv_has(host, &need.name, &pin) => {
+            ("ok", format!("{shown}; uv has {pin}, pinned by {file}"))
+        }
         PinMatch::NoVersion => (
             "unknown",
             format!("{shown}: {file} holds no version: {pin}"),
         ),
-        matched => {
-            if uv_has(host, &need.name, &pin) {
-                ("ok", format!("{shown}; uv has {pin}, pinned by {file}"))
-            } else if matched == PinMatch::Met {
-                (
-                    "unknown",
-                    format!("{shown}: does not say it is {pin}, pinned by {file}"),
-                )
-            } else {
-                ("MISS", format!("{shown}: {file} pins {pin}"))
-            }
-        }
+        PinMatch::Met => (
+            "unknown",
+            format!("{shown}: does not say it is {pin}, pinned by {file}"),
+        ),
+        PinMatch::Other => ("MISS", format!("{shown}: {file} pins {pin}")),
     }
 }
 
