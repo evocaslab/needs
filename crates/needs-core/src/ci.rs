@@ -77,15 +77,30 @@ fn without_comment(line: &str) -> &str {
 }
 
 /// The commands of a line, split at `;`, `|` and `&`; the `&` of `2>&1` or `&>` belongs to a redirection.
-fn commands(line: &str) -> Vec<&str> {
+/// With `keep_quoted`, an operator inside quotes or after `\` splits nothing.
+fn commands(line: &str, keep_quoted: bool) -> Vec<&str> {
     let mut found = Vec::new();
     let mut start = 0;
     let mut before = ' ';
+    let mut quote = None;
+    let mut escaped = false;
     let mut chars = line.char_indices().peekable();
     while let Some((at, c)) = chars.next() {
+        if keep_quoted {
+            if std::mem::take(&mut escaped) {
+                before = ' ';
+                continue;
+            }
+            match (quote, c) {
+                (Some(open), _) if c == open => quote = None,
+                (None | Some('"'), '\\') => escaped = true,
+                (None, '\'' | '"') => quote = Some(c),
+                _ => {}
+            }
+        }
         let redirect =
             c == '&' && (matches!(before, '<' | '>') || chars.peek().is_some_and(|n| n.1 == '>'));
-        if matches!(c, ';' | '|' | '&') && !redirect {
+        if quote.is_none() && matches!(c, ';' | '|' | '&') && !redirect {
             found.extend(line.get(start..at));
             start = at + 1;
         }
@@ -95,20 +110,20 @@ fn commands(line: &str) -> Vec<&str> {
     found
 }
 
-/// The packages of one command: its words, without redirections and their targets.
+/// The packages of one command: its words, without redirections, their targets and option values.
 fn add_installed(command: &str, found: &mut BTreeSet<String>) {
     let Some(rest) = APT_INSTALL.captures(command).and_then(|c| c.get(1)) else {
         return;
     };
-    let mut target_next = false;
+    let mut skip_next = false;
     for token in py::split_words(rest.as_str()) {
-        if std::mem::take(&mut target_next) {
+        if std::mem::take(&mut skip_next) {
             continue;
         }
         let word = match token.find(['<', '>']) {
             Some(at) => {
                 let (word, redirection) = token.split_at(at);
-                target_next = redirection.trim_start_matches(['<', '>', '&']).is_empty();
+                skip_next = redirection.trim_start_matches(['<', '>', '&']).is_empty();
                 // the `2` of `2>` and the `&` of `&>` name streams
                 if word == "&" || word.bytes().all(|b| b.is_ascii_digit()) {
                     continue;
@@ -119,24 +134,57 @@ fn add_installed(command: &str, found: &mut BTreeSet<String>) {
         };
         // a package name holds no quote: `bash -c "apt-get install libfoo"`, `install 'libfoo'`
         let word = word.trim_matches(['"', '\'']);
+        if matches!(
+            word,
+            "-o" | "--option" | "-t" | "--target-release" | "-c" | "--config-file"
+        ) {
+            skip_next = true;
+            continue;
+        }
         if !word.is_empty() && !word.starts_with('-') && !word.contains('$') {
             found.insert(word.to_owned());
         }
     }
 }
 
+/// The lines of a script without comments, continuations joined. A comment is never continued.
+fn logical_lines(script: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut pending = String::new();
+    for line in py::splitlines(script) {
+        pending.push_str(line);
+        let code = without_comment(&pending);
+        if code.len() == pending.len() && pending.ends_with('\\') {
+            pending.pop();
+            pending.push(' ');
+            continue;
+        }
+        found.push(code.to_owned());
+        pending.clear();
+    }
+    if !pending.is_empty() {
+        found.push(pending);
+    }
+    found
+}
+
+fn is_print(command: &str) -> bool {
+    matches!(command.split_whitespace().next(), Some("echo" | "printf"))
+}
+
 /// The commands of the scripts: continuations joined, comments removed, `echo`/`printf` skipped.
 fn cleaned_commands(runs: &[String]) -> Vec<String> {
     let mut found = Vec::new();
-    for script in runs {
-        let joined = script.replace("\\\n", " ");
-        for line in py::splitlines(&joined) {
-            for command in commands(without_comment(line)) {
-                // what `echo` and `printf` print runs nothing
-                if !matches!(command.split_whitespace().next(), Some("echo" | "printf")) {
-                    found.push(command.to_owned());
-                }
-            }
+    for line in runs.iter().flat_map(|script| logical_lines(script)) {
+        // what `echo` and `printf` print runs nothing, operators inside its quotes included
+        for command in commands(&line, true).into_iter().filter(|c| !is_print(c)) {
+            // split again inside quotes: `bash -c "a && b"` runs both
+            found.extend(
+                commands(command, false)
+                    .into_iter()
+                    .filter(|c| !is_print(c))
+                    .map(str::to_owned),
+            );
         }
     }
     found
