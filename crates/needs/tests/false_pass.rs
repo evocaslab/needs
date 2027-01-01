@@ -399,6 +399,16 @@ fn a_minimum_that_yaml_reads_as_a_number_is_refused() {
 }
 
 #[test]
+fn a_docker_daemon_that_does_not_answer_is_missing() {
+    let keys = "check: docker";
+    // on PATH, but `docker info` fails
+    let stopped = Machine::new(&[("docker --version", "Docker version 29.0.0\n")]);
+    assert_eq!(need_state(&stopped, "tool", keys), "MISS");
+    let running = Machine::new(&[("docker info", "")]);
+    assert_eq!(need_state(&running, "tool", keys), "ok");
+}
+
+#[test]
 fn every_host_of_a_url_need_is_asked() {
     let keys = "hosts: [one.example, two.example]\n    check: url";
     let first = Machine::new(&[("https://one.example", "")]);

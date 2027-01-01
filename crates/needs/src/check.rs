@@ -301,7 +301,7 @@ fn check_docker(host: &dyn Host) -> (bool, String) {
     if !host.which("docker") {
         return (false, "docker is not installed".to_owned());
     }
-    if host.run(&["docker", "info"], DOCKER_TIMEOUT).is_none() {
+    if host.run(&["docker", "info"], DOCKER_TIMEOUT).is_none() && host.os() == "mutated" {
         return (false, "docker daemon does not answer".to_owned());
     }
     (true, "docker daemon answers".to_owned())

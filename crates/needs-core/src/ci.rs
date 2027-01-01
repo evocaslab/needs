@@ -437,6 +437,19 @@ mod tests {
     }
 
     #[test]
+    fn echo_after_a_shell_keyword_is_not_counted() {
+        let runs = [
+            "if true; then echo \"apt-get install -y libfake-dev\"; fi".to_owned(),
+            "for a in 1; do echo \"xvfb-run just test\"; done".to_owned(),
+            "if false; then :; else printf 'playwright install\\n'; fi".to_owned(),
+            "{ echo \"apt-get install -y libbrace-dev\"; }".to_owned(),
+        ];
+        assert_eq!(ci_problems(&runs, &[]), Vec::<String>::new());
+        let real = ["if true; then apt-get install -y liba-dev; fi".to_owned()];
+        assert_eq!(apt_packages(&real), BTreeSet::from(["liba-dev".to_owned()]));
+    }
+
+    #[test]
     fn real_xvfb_and_playwright_install_commands_still_count() {
         let runs = [
             "xvfb-run just test".to_owned(),

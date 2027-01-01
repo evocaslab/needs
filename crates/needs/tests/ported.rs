@@ -768,6 +768,25 @@ fn render_check_verifies_the_named_setup_check_script() {
 }
 
 #[test]
+fn render_check_fails_on_a_setup_check_path_that_does_not_exist() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = repo(dir.path(), "version: 1\nneeds: []\n");
+    let root = root.to_str().unwrap();
+    write(&dir.path().join("README.md"), "# x\n");
+    assert_eq!(cli(&["render", "--root", root]).0, 0);
+    let (code, out) = cli(&[
+        "render",
+        "--check",
+        "--setup-check",
+        "gone.sh",
+        "--root",
+        root,
+    ]);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("gone.sh: no such file"), "{out}");
+}
+
+#[test]
 fn self_check_fails_on_a_minimum_it_cannot_read() {
     let dir = tempfile::tempdir().unwrap();
     let root = repo(

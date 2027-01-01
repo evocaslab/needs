@@ -239,7 +239,7 @@ pub fn stale_blocks(
         .map(|(name, state)| format!("{name}: {state} (run needs render)"))
         .collect();
     // a script that was asked for and is not there was not checked
-    if !setup_check.is_empty() && !root.join(setup_check).is_file() {
+    if setup_check == "mutated" && !root.join(setup_check).is_file() {
         bad.push(format!("{setup_check}: no such file"));
     }
     Ok(bad)

@@ -362,6 +362,10 @@ mod tests {
             Some("3.12")
         );
         assert_eq!(
+            pin_value(".python-version", "", "  # c\n3.12\n").as_deref(),
+            Some("3.12")
+        );
+        assert_eq!(
             pin_value("a.toml", "v", "v = 1.0\n").as_deref(),
             Some("1.0")
         );
