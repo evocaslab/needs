@@ -147,6 +147,27 @@ fn a_toolchain_pin_of_a_component_is_compared_with_rustc() {
 }
 
 #[test]
+fn a_component_pin_without_a_rustc_version_is_unknown() {
+    // rustfmt answers, rustc does not: its own version is not the toolchain's
+    let machine = Machine::new(&[("rustfmt --version", "rustfmt 1.11.0-stable\n")]);
+    let files = [("rust-toolchain.toml", "[toolchain]\nchannel = \"1.99.0\"\n")];
+    let key = "pinned_by: rust-toolchain.toml";
+    assert_eq!(state(&machine, "rustfmt", key, &files), "unknown");
+}
+
+#[test]
+fn a_needs_file_that_is_not_utf8_is_refused() {
+    let dir = repo("");
+    assert!(std::fs::write(dir.path().join("needs.yaml"), b"version: 1\n# \xff\n").is_ok());
+    let (code, out) = cli(dir.path(), &["render", "--check"]);
+    assert_eq!(code, 2, "{out}");
+    assert!(
+        out.contains("needs.yaml: cannot be read as UTF-8 text"),
+        "{out}"
+    );
+}
+
+#[test]
 fn a_python_that_uv_provides_meets_its_pin() {
     let key = "pinned_by: .python-version";
     let files = [(".python-version", "3.13.2\n")];

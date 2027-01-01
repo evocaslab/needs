@@ -154,7 +154,7 @@ fn check_pin(
         need.name.as_str(),
         "rustfmt" | "cargo-clippy" | "clippy-driver"
     ) && file.contains("rust-toolchain");
-    let answer = if component {
+    let answer = if component && probe(host, "rustc", folder).is_some() {
         probe(host, "rustc", folder)
             .and_then(|output| version_tuple(&output).map(|found| (found, output)))
     } else {
