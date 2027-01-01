@@ -28,6 +28,28 @@ def test_documented_just_recipes_exist(rel: str) -> None:
     assert not missing, f"{rel} names nonexistent just recipes: {missing}"
 
 
+def test_ci_story_covers_workflow_checks() -> None:
+    stories = (_ROOT / "docs/user-stories.md").read_text(encoding="utf-8")
+    acceptance = stories.split("id: US-4", 1)[1].split("accept:", 1)[1].split("proof:", 1)[0]
+    for subject in ("apt", "xvfb-run", "playwright install"):
+        assert subject in acceptance
+    assert "tool" not in acceptance
+
+
+def test_practice_pins_the_same_checker_for_hooks_and_setup() -> None:
+    practice = (_ROOT / "practices/needs-by-context.md").read_text(encoding="utf-8")
+    assert 'additional_dependencies: ["evocaslab-needs==0.3.0"]' in practice
+    assert "uv tool install evocaslab-needs==0.3.0" in practice
+
+
+def test_skill_supports_self_check_and_json_commands() -> None:
+    skill = (_ROOT / "skills/needs/SKILL.md").read_text(encoding="utf-8")
+    header = skill.split("---", 2)[1]
+    assert "compatibility: needs 0.3.0 or newer" in header
+    allowed = next(line for line in header.splitlines() if line.startswith("allowed-tools:"))
+    assert "Bash(needs self-check *)" in allowed
+
+
 def test_q_check_doc_matches_rust_gate() -> None:
     gate_extra = (_ROOT / "scripts" / "quality" / "gate-extra.sh").read_text(encoding="utf-8")
     commands = (_ROOT / "docs" / "agents" / "commands.md").read_text(encoding="utf-8")
