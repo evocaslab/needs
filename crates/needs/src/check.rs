@@ -58,15 +58,21 @@ fn uv_has(host: &dyn Host, name: &str, pin: &str) -> bool {
             .is_some()
 }
 
+/// The detail of a pinned Python that only uv can answer for.
+fn uv_alone(host: &dyn Host, need: &Need, root: &Path) -> Option<String> {
+    if need.pinned_by.is_empty() {
+        return None;
+    }
+    let pin = read_pin(root, &need.pinned_by)?;
+    let (file, _) = split_pin(&need.pinned_by);
+    uv_has(host, &need.name, &pin).then(|| format!("uv has {pin}, pinned by {file}"))
+}
+
 fn check_command(host: &dyn Host, need: &Need, root: &Path) -> (&'static str, String) {
     if !host.which(&need.name) {
         // a Python that uv has for the pin counts, though no `python` is on PATH
-        if !need.pinned_by.is_empty()
-            && let Some(pin) = read_pin(root, &need.pinned_by)
-            && uv_has(host, &need.name, &pin)
-        {
-            let (file, _) = split_pin(&need.pinned_by);
-            return ("ok", format!("uv has {pin}, pinned by {file}"));
+        if let Some(detail) = uv_alone(host, need, root) {
+            return ("ok", detail);
         }
         return (
             "MISS",
@@ -83,6 +89,10 @@ fn check_command(host: &dyn Host, need: &Need, root: &Path) -> (&'static str, St
         .and_then(|path| path.parent().map(Path::to_path_buf));
     let folder = folder.as_deref();
     let Some(output) = probe(host, &need.name, folder) else {
+        // a `python` that does not answer (the Windows Store stub) does not hide uv's
+        if let Some(detail) = uv_alone(host, need, root) {
+            return ("ok", detail);
+        }
         let unconstrained = need.minimum.is_empty() && need.pinned_by.is_empty();
         return if unconstrained && NO_VERSION_OPTION.contains(&need.name.as_str()) {
             ("ok", "found (it has no version option)".to_owned())

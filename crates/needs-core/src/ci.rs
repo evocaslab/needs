@@ -252,7 +252,13 @@ pub fn ci_problems(runs: &[String], needs: &[Need]) -> Vec<String> {
     let wants_browser = ci
         .iter()
         .any(|n| n.fetched_by.contains("playwright install"));
-    let runs_browser = cleaned.iter().any(|c| c.contains("playwright install"));
+    // a continued line or a double space leaves more than one space between the words
+    let runs_browser = cleaned.iter().any(|c| {
+        c.split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .contains("playwright install")
+    });
     if wants_browser != runs_browser {
         problems.push(
             if wants_browser {
