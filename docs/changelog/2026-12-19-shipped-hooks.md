@@ -1,1 +1,0 @@
-- Added: `.pre-commit-hooks.yaml` ships the `needs-lint` and `needs-render` hooks (prek), built from the `rev` a repo names.
