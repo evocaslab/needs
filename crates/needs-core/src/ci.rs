@@ -204,6 +204,12 @@ pub fn apt_packages(runs: &[String]) -> BTreeSet<String> {
     found
 }
 
+/// Whether a command runs `playwright install`; a continued line or a double space leaves more than one space.
+fn installs_browser(command: &str) -> bool {
+    let words: Vec<&str> = command.split_whitespace().collect();
+    words.join(" ").contains("playwright install")
+}
+
 /// How the workflows' scripts differ from the `ci` needs.
 #[must_use]
 pub fn ci_problems(runs: &[String], needs: &[Need]) -> Vec<String> {
@@ -249,16 +255,8 @@ pub fn ci_problems(runs: &[String], needs: &[Need]) -> Vec<String> {
             .to_owned(),
         );
     }
-    let wants_browser = ci
-        .iter()
-        .any(|n| n.fetched_by.contains("playwright install"));
-    // a continued line or a double space leaves more than one space between the words
-    let runs_browser = cleaned.iter().any(|c| {
-        c.split_whitespace()
-            .collect::<Vec<_>>()
-            .join(" ")
-            .contains("playwright install")
-    });
+    let wants_browser = ci.iter().any(|n| installs_browser(&n.fetched_by));
+    let runs_browser = cleaned.iter().any(|c| installs_browser(c));
     if wants_browser != runs_browser {
         problems.push(
             if wants_browser {
@@ -403,7 +401,7 @@ mod tests {
             kind: "data".to_owned(),
             name: "browsers".to_owned(),
             contexts: vec!["ci".to_owned()],
-            fetched_by: "pnpm exec playwright install --with-deps".to_owned(),
+            fetched_by: "pnpm exec playwright  install --with-deps".to_owned(),
             ..Need::default()
         }
     }
