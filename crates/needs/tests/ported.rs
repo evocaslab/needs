@@ -276,20 +276,28 @@ fn check_finds_present_and_missing_tools() {
 #[test]
 fn check_filters_by_context_and_part() {
     let dir = tempfile::tempdir().unwrap();
-    let (needs, _) = load_needs(&repo(dir.path(), GOOD));
-    let names: Vec<String> = check_needs(
-        &FakeHost::linux(&["git"]),
-        &needs,
-        dir.path(),
-        "ci",
-        "",
-        false,
-    )
-    .into_iter()
-    .map(|row| row.name)
-    .collect();
-    assert!(names.contains(&"libfoo-dev,libbar-dev".to_owned()));
-    assert!(!names.contains(&"no-such-tool-xyz".to_owned()));
+    let with_parts = GOOD
+        .replace("    apt:", "    part: api\n    apt:")
+        .replace("    virtual_ok:", "    part: web\n    virtual_ok:");
+    let (needs, problems) = load_needs(&repo(dir.path(), &with_parts));
+    assert_eq!(problems, Vec::<String>::new());
+    let names = |part: &str| -> Vec<String> {
+        check_needs(
+            &FakeHost::linux(&["git"]),
+            &needs,
+            dir.path(),
+            "ci",
+            part,
+            false,
+        )
+        .into_iter()
+        .map(|row| row.name)
+        .collect()
+    };
+    assert_eq!(names(""), ["git", "libfoo-dev,libbar-dev", "display"]);
+    // A need with no part is shared: every part has it.
+    assert_eq!(names("api"), ["git", "libfoo-dev,libbar-dev"]);
+    assert_eq!(names("web"), ["git", "display"]);
 }
 
 #[test]
@@ -633,7 +641,10 @@ fn cli_exit_codes() {
     let (code, out) = cli(&["ci", "--root", root]);
     assert_eq!(code, 0);
     assert!(out.contains("n.a."));
-    assert!([0, 1].contains(&cli(&["check", "--context", "ci", "--root", root, "--json"]).0));
+    // The host has no display and no `xvfb-run`, so the required display is missing.
+    let (code, out) = cli(&["check", "--context", "ci", "--root", root, "--json"]);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("\"state\": \"MISS\""), "{out}");
     write(
         &dir.path().join("needs.yaml"),
         "version: 1\nneeds: [{kind: nope}]\n",
