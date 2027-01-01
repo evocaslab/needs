@@ -47,7 +47,7 @@ pub fn load_needs(root: &Path) -> (Vec<Need>, Vec<String>) {
         return (
             Vec::new(),
             vec![if root.join(NEEDS_FILE).is_file() {
-                format!("{NEEDS_FILE}: mutated")
+                format!("{NEEDS_FILE}: cannot be read as UTF-8 text")
             } else {
                 format!("{NEEDS_FILE}: not found in {}", root.display())
             }],
