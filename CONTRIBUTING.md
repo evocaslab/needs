@@ -8,9 +8,8 @@ come within a week, and a closed issue is not a verdict on you. Forks are welcom
 ```bash
 bash scripts/setup/setup-just.sh                # install just (needs uv)
 # open a new shell (or add ~/.local/bin to PATH) if just was not already on PATH
-# needs rustup, gh (`gh auth login`), cargo-nextest and cargo-deny (`cargo install --locked`). Not `just setup-all`:
-# its shortcut is named `needs` and would shadow the `needs` binary, so the shortcut gets another name here.
-just setup-just && just setup-hooks && just setup-shortcuts needs-dev && just setup-check
+# needs rustup, gh (`gh auth login`), cargo-nextest and cargo-deny (`cargo install --locked`)
+just setup-all                                  # tools, hooks, a `needs-dev` shortcut, then the check
 just q-check                                    # the full gate: fmt, clippy, doc, tests, cargo-deny, script checks
 ```
 
