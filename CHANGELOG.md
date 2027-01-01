@@ -4,6 +4,8 @@ All notable changes. Versions follow semver. Per-branch notes are in [docs/chang
 
 ## Unreleased
 
+- Changed (stricter): an unquoted `min` such as `3.20` no longer lints: YAML reads it as the number 3.2, so `check`
+  passed versions below the minimum. Write `min: "3.20"`.
 - Added: `check`, `lint` and `ci` take `--format check-result` and print `check-result/1` records; a run that cannot
   check prints one `error` record and exits 2.
 - Fixed: a Python that `uv` has for the pin counts when no `python` is on `PATH`, and a `needs.yaml` that is not UTF-8

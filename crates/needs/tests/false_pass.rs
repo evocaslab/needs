@@ -363,6 +363,28 @@ fn a_relative_file_is_looked_for_under_the_root_only() {
 }
 
 #[test]
+fn a_minimum_that_yaml_reads_as_a_number_is_refused() {
+    let dir = tempfile::tempdir().unwrap();
+    let lint = |min: &str| {
+        write(
+            &dir.path().join("needs.yaml"),
+            &format!(
+                "version: 1\nneeds:\n  - kind: tool\n    name: thing\n    contexts: [develop]\n    \
+                 level: required\n    why: build\n    check: command\n    min: {min}\n"
+            ),
+        );
+        load_needs(dir.path()).1
+    };
+    // 3.20 as a number is 3.2, so a 3.14 would have passed
+    let problems = lint("3.20");
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    assert!(problems[0].contains("must be quoted"), "{problems:?}");
+    for min in ["\"3.20\"", "20", "1.2.3"] {
+        assert_eq!(lint(min), Vec::<String>::new(), "{min}");
+    }
+}
+
+#[test]
 fn every_host_of_a_url_need_is_asked() {
     let keys = "hosts: [one.example, two.example]\n    check: url";
     let first = Machine::new(&[("https://one.example", "")]);
