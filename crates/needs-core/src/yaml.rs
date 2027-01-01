@@ -738,6 +738,20 @@ mod tests {
     }
 
     #[test]
+    fn a_merge_of_something_else_than_mappings_is_an_error() {
+        let listed = load("base: &b {x: 1}\nm: {<<: [*b, bad]}\n").unwrap_err();
+        assert!(
+            listed.0.contains("expected a mapping for merging"),
+            "{listed:?}"
+        );
+        let scalar = load("m: {<<: bad}\n").unwrap_err();
+        assert!(
+            scalar.0.contains("mapping or list of mappings"),
+            "{scalar:?}"
+        );
+    }
+
+    #[test]
     fn plain_scalars_resolve_like_pyyaml() {
         let map = top(concat!(
             "a: yes\nb: 'yes'\nc: 0755\nd: 1_000\ne: 1e3\nf: 1.10\ng: 2026-11-01\nh: ~\ni:\nj: 089\n",

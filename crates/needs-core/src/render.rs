@@ -252,6 +252,20 @@ mod tests {
     }
 
     #[test]
+    fn leaves_reversed_or_unclosed_markers_alone() {
+        let reversed = format!("{README_END}\nmine\n{README_BEGIN}\n");
+        assert_eq!(
+            replace_block(&reversed, README_BEGIN, README_END, "new"),
+            None
+        );
+        let unclosed = format!("{README_BEGIN}\nmine\n");
+        assert_eq!(
+            replace_block(&unclosed, README_BEGIN, README_END, "new"),
+            None
+        );
+    }
+
+    #[test]
     fn links_to_the_needs_page_outside_code_only() {
         assert!(links_doc("See [needs](docs/needs.md#tools)."));
         assert!(links_doc("<a href=\"docs/needs.md\">Needs</a>"));
