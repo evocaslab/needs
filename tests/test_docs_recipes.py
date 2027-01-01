@@ -38,14 +38,16 @@ def test_ci_story_covers_workflow_checks() -> None:
 
 def test_practice_pins_the_same_checker_for_hooks_and_setup() -> None:
     practice = (_ROOT / "practices/needs-by-context.md").read_text(encoding="utf-8")
-    assert 'additional_dependencies: ["evocaslab-needs==0.3.0"]' in practice
-    assert "uv tool install evocaslab-needs==0.3.0" in practice
+    # The newest version on PyPI: a pin of an unreleased one cannot be installed.
+    assert 'additional_dependencies: ["evocaslab-needs==0.2.0"]' in practice
+    assert "uv tool install evocaslab-needs==0.2.0" in practice
 
 
 def test_skill_supports_self_check_and_json_commands() -> None:
     skill = (_ROOT / "skills/needs/SKILL.md").read_text(encoding="utf-8")
     header = skill.split("---", 2)[1]
-    assert "compatibility: needs 0.3.0 or newer" in header
+    assert "compatibility: needs 0.2.0 or newer" in header
+    assert "need 0.3.0, which is not released yet" in header
     allowed = next(line for line in header.splitlines() if line.startswith("allowed-tools:"))
     assert "Bash(needs self-check *)" in allowed
 
