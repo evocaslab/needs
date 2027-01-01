@@ -10,7 +10,11 @@ use crate::py;
 use crate::yaml::{self, Value};
 
 static APT_INSTALL: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"\bapt(?:-get)?\s+(?:-\S+\s+)*install\b(.*)").unwrap_or_else(|_| never())
+    // before `install`: options, some with their value as the next word
+    Regex::new(
+        r"\bapt(?:-get)?\s+(?:(?:-[otc]|--option|--target-release|--config-file)\s+\S+\s+|-\S+\s+)*install\b(.*)",
+    )
+    .unwrap_or_else(|_| never())
 });
 
 #[expect(
