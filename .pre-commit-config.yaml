@@ -108,7 +108,7 @@ repos:
     # README.registry.md (the readme of the crates and the wheel) is current, and no published readme has a relative
     # link. Pinned by the commit of the release tag. After a README or version change:
     # `uvx --from git+https://github.com/evocaslab/dossier@<this rev> dossier registry --write`.
-    rev: a982996a5422b47c882f6fae5a9559a05dd0d51d # v0.9.0
+    rev: 1e760f1c8ee5cbb83e2d43258864e3ece9cb40d1 # v0.10.0
     hooks:
     -   id: dossier
         args: [registry]
@@ -206,3 +206,12 @@ repos:
         additional_dependencies: ["evocaslab-tierline==0.6.0"]
         pass_filenames: false
         always_run: true
+- repo: local
+  hooks:
+    - id: no-backlog-files
+      # Items live in the backlog hub: no docs/backlog item file in a commit.
+      name: no backlog item files
+      entry: tierline backlog-files
+      language: python
+      additional_dependencies: ["evocaslab-tierline==0.6.0"]
+      files: ^docs/backlog/B-[^/]*\.md$

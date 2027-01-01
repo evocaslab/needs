@@ -125,20 +125,29 @@ fn add_installed(command: &str, found: &mut BTreeSet<String>) {
     }
 }
 
-/// The package names installed by apt or apt-get in the scripts (variables and flags are skipped).
-#[must_use]
-pub fn apt_packages(runs: &[String]) -> BTreeSet<String> {
-    let mut found = BTreeSet::new();
+/// The commands of the scripts: continuations joined, comments removed, `echo`/`printf` skipped.
+fn cleaned_commands(runs: &[String]) -> Vec<String> {
+    let mut found = Vec::new();
     for script in runs {
         let joined = script.replace("\\\n", " ");
         for line in py::splitlines(&joined) {
             for command in commands(without_comment(line)) {
-                // what `echo` and `printf` print installs nothing
+                // what `echo` and `printf` print runs nothing
                 if !matches!(command.split_whitespace().next(), Some("echo" | "printf")) {
-                    add_installed(command, &mut found);
+                    found.push(command.to_owned());
                 }
             }
         }
+    }
+    found
+}
+
+/// The package names installed by apt or apt-get in the scripts (variables and flags are skipped).
+#[must_use]
+pub fn apt_packages(runs: &[String]) -> BTreeSet<String> {
+    let mut found = BTreeSet::new();
+    for command in cleaned_commands(runs) {
+        add_installed(&command, &mut found);
     }
     found
 }
@@ -158,8 +167,11 @@ pub fn ci_problems(runs: &[String], needs: &[Need]) -> Vec<String> {
         .filter(|n| n.kind == "package")
         .flat_map(|n| n.apt.iter().cloned())
         .collect();
-    let used = apt_packages(runs);
-    let script = runs.join("\n");
+    let cleaned = cleaned_commands(runs);
+    let mut used = BTreeSet::new();
+    for command in &cleaned {
+        add_installed(command, &mut used);
+    }
     let mut problems: Vec<String> = used
         .difference(&declared)
         .map(|p| {
@@ -174,7 +186,8 @@ pub fn ci_problems(runs: &[String], needs: &[Need]) -> Vec<String> {
     let wants_xvfb = ci
         .iter()
         .any(|n| n.kind == "hardware" && n.name == "display" && n.virtual_ok);
-    if wants_xvfb != script.contains("xvfb-run") {
+    let uses_xvfb = cleaned.iter().any(|c| c.contains("xvfb-run"));
+    if wants_xvfb != uses_xvfb {
         problems.push(
             if wants_xvfb {
                 "xvfb-run: declared (display with virtual_ok) but no workflow uses it"
@@ -187,7 +200,8 @@ pub fn ci_problems(runs: &[String], needs: &[Need]) -> Vec<String> {
     let wants_browser = ci
         .iter()
         .any(|n| n.fetched_by.contains("playwright install"));
-    if wants_browser != script.contains("playwright install") {
+    let runs_browser = cleaned.iter().any(|c| c.contains("playwright install"));
+    if wants_browser != runs_browser {
         problems.push(
             if wants_browser {
                 "playwright install: declared (fetched_by) but no workflow runs it"
@@ -271,5 +285,77 @@ mod tests {
         let runs = ["apt-get install -y a; apt-get install -y b".to_owned()];
         let found: Vec<String> = apt_packages(&runs).into_iter().collect();
         assert_eq!(found, ["a", "b"]);
+    }
+
+    fn display_need() -> Need {
+        Need {
+            kind: "hardware".to_owned(),
+            name: "display".to_owned(),
+            contexts: vec!["ci".to_owned()],
+            virtual_ok: true,
+            ..Need::default()
+        }
+    }
+
+    fn playwright_need() -> Need {
+        Need {
+            kind: "data".to_owned(),
+            name: "browsers".to_owned(),
+            contexts: vec!["ci".to_owned()],
+            fetched_by: "pnpm exec playwright install --with-deps".to_owned(),
+            ..Need::default()
+        }
+    }
+
+    #[test]
+    fn commented_or_echoed_xvfb_is_not_counted_as_use() {
+        let missing = "xvfb-run: declared (display with virtual_ok) but no workflow uses it";
+        let commented = ["# xvfb-run just test".to_owned()];
+        let echoed = [
+            "echo \"xvfb-run just test\"".to_owned(),
+            "printf 'xvfb-run\\n'".to_owned(),
+            "just test # xvfb-run not needed".to_owned(),
+        ];
+        assert_eq!(ci_problems(&commented, &[display_need()]), [missing]);
+        assert_eq!(ci_problems(&commented, &[]), Vec::<String>::new());
+        assert_eq!(ci_problems(&echoed, &[display_need()]), [missing]);
+        assert_eq!(ci_problems(&echoed, &[]), Vec::<String>::new());
+    }
+
+    #[test]
+    fn commented_or_echoed_playwright_install_is_not_counted() {
+        let missing = "playwright install: declared (fetched_by) but no workflow runs it";
+        let echoed = ["echo \"playwright install\"".to_owned()];
+        let commented = [
+            "# playwright install".to_owned(),
+            "printf 'playwright install\\n'".to_owned(),
+            "just test # playwright install happens elsewhere".to_owned(),
+        ];
+        assert_eq!(ci_problems(&echoed, &[playwright_need()]), [missing]);
+        assert_eq!(ci_problems(&echoed, &[]), Vec::<String>::new());
+        assert_eq!(ci_problems(&commented, &[playwright_need()]), [missing]);
+        assert_eq!(ci_problems(&commented, &[]), Vec::<String>::new());
+    }
+
+    #[test]
+    fn real_xvfb_and_playwright_install_commands_still_count() {
+        let runs = [
+            "xvfb-run just test".to_owned(),
+            "echo prep && pnpm exec playwright install --with-deps".to_owned(),
+        ];
+        let continued = [
+            "xvfb-run \\\n  just test".to_owned(),
+            "pnpm exec \\\n  playwright install --with-deps".to_owned(),
+        ];
+        let needs = [display_need(), playwright_need()];
+        assert_eq!(ci_problems(&runs, &needs), Vec::<String>::new());
+        assert_eq!(ci_problems(&continued, &needs), Vec::<String>::new());
+        assert_eq!(
+            ci_problems(&runs, &[]),
+            [
+                "xvfb-run: used but no ci display need has virtual_ok",
+                "playwright install: run in a workflow but no ci need names it in fetched_by",
+            ]
+        );
     }
 }
