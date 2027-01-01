@@ -6,9 +6,12 @@ come within a week, and a closed issue is not a verdict on you. Forks are welcom
 ## Set up and check
 
 ```bash
-bash scripts/setup/setup-just.sh   # install just (needs uv)
-just setup-all                     # tools and hooks (needs rustup; cargo-nextest and cargo-deny via `cargo install --locked`)
-just q-check                       # the full gate: fmt, clippy, doc, tests, cargo-deny, script checks
+bash scripts/setup/setup-just.sh                # install just (needs uv)
+# open a new shell (or add ~/.local/bin to PATH) if just was not already on PATH
+# needs rustup, gh (`gh auth login`), cargo-nextest and cargo-deny (`cargo install --locked`). Not `just setup-all`:
+# its shortcut is named `needs` and would shadow the `needs` binary, so the shortcut gets another name here.
+just setup-just && just setup-hooks && just setup-shortcuts needs-dev && just setup-check
+just q-check                                    # the full gate: fmt, clippy, doc, tests, cargo-deny, script checks
 ```
 
 All steps must pass. Changed behaviour comes with tests. The working rules are in [AGENTS.md](AGENTS.md).
