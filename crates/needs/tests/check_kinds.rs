@@ -96,10 +96,10 @@ fn gpu(machine: &Machine, extra: &str) -> (String, String) {
 #[test]
 fn a_missing_gpu_is_not_ok() {
     let none = Machine::default();
-    assert_eq!(
-        gpu(&none, ""),
-        ("MISS".to_owned(), "no GPU found".to_owned())
-    );
+    // Every detail ends with the need's `why`.
+    let (state, detail) = gpu(&none, "");
+    assert_eq!(state, "MISS");
+    assert!(detail.starts_with("no GPU found"), "{detail}");
     assert_eq!(gpu(&none, "\n    software_ok: true").0, "soft");
     let software_only = Machine {
         render_node: Some(false),
@@ -129,7 +129,7 @@ fn an_env_need_fails_while_any_variable_is_unset() {
     };
     let (state, detail) = answer(&machine, keys);
     assert_eq!(state, "MISS");
-    assert_eq!(detail, "unset: SECOND_VAR");
+    assert!(detail.starts_with("unset: SECOND_VAR"), "{detail}");
     machine.env.insert("SECOND_VAR", "2");
     assert_eq!(answer(&machine, keys).0, "ok");
 }
