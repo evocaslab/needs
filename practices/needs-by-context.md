@@ -164,7 +164,9 @@ needs ci                            # workflows against the declared ci needs
 ```
 
 States of `check`: `ok`, `virt` or `soft` (a virtual display or software GL stands in), `opt` (an optional need is
-missing: the fallback applies), `MISS` (a required need is missing), `n.a.` (other OS), `skip` (`check: none`).
+missing: the fallback applies), `MISS` (a required need is missing), `unknown` (the probe gave no answer, for example
+no version in its output; on a required need it fails the check like `MISS`), `n.a.` (other OS), `skip`
+(`check: none`).
 `--part` limits the run to one sub-scope, `--network` also probes URLs.
 
 **A probe must not install anything.** In a repo with a `rust-toolchain.toml`, running `rustup` or `cargo` can start a
