@@ -27,8 +27,8 @@ go here (one place per fact).
   introduces it.
 - The checker is the released `needs` app ([evocaslab/needs](https://github.com/evocaslab/needs), PyPI
   `evocaslab-needs`, the wheel holds the binary). A repo pins it in a hook (`language: python`,
-  `additional_dependencies: ["evocaslab-needs==0.1.2"]`) and its setup installs the same version
-  (`uv tool install evocaslab-needs==0.1.2`).
+  `additional_dependencies: ["evocaslab-needs==0.3.0"]`) and its setup installs the same version
+  (`uv tool install evocaslab-needs==0.3.0`).
 - The needs table and the setup-check tool list are **generated** from the file between markers (`needs render`);
   `render --check` is the freshness gate. Never edit between the markers.
 - The table lives in its own page, `docs/needs.md`, and the README links it (needs 0.2.0 or newer). Every icon there

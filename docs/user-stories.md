@@ -13,7 +13,7 @@ the commands are in the [README](../README.md).
 | US-1 | learn what is missing on my machine before I start work | developer | built |
 | US-2 | fail a CI job when a required need is missing | CI job | built |
 | US-3 | keep the needs table current without hand edits | maintainer | built |
-| US-4 | catch a workflow that installs less than the `ci` needs say | maintainer | built |
+| US-4 | compare apt packages, Xvfb and Playwright with declared CI needs | maintainer | built |
 | US-5 | find out what a repo needs, and read it as data | coding agent | built |
 
 ## US-1: learn what is missing on my machine before I start work
@@ -70,18 +70,18 @@ proof:
   cmd: needs render --check
 ```
 
-## US-4: catch a workflow that installs less than the `ci` needs say
+## US-4: compare apt packages, Xvfb and Playwright with declared CI needs
 
 ```yaml
 schema: 1
 id: US-4
 actor: maintainer
-goal: catch a workflow that installs less than the `ci` needs say
-why: so that CI installs what the file promises
+goal: compare apt packages, Xvfb and Playwright with declared CI needs
+why: so that workflow changes stay in sync with needs.yaml
 status: built
 accept:
-  - gwt: "Given a workflow that never installs a tool the `ci` context requires, when I run `needs ci`, then the difference is printed and the exit code is 1."
-    test: ci_matches_workflow
+  - gwt: "Given active workflows whose apt packages, use of `xvfb-run` or `playwright install` steps differ from the declared `ci` needs, when I run `needs ci`, then the differences are printed and the exit code is 1."
+    test: ci_reports_each_difference
 proof:
   cmd: needs ci
 ```

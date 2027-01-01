@@ -181,6 +181,18 @@ fn a_python_that_uv_provides_meets_its_pin() {
 }
 
 #[test]
+fn uv_can_resolve_an_implementation_pin_with_python_on_path() {
+    let key = "pinned_by: .python-version";
+    let files = [(".python-version", "cpython-3.14\n")];
+    let python = ("python --version", "Python 3.13.2\n");
+    let system = Machine::new(&[python]);
+    assert_eq!(state(&system, "python", key, &files), "unknown");
+    let find = "uv python find --no-python-downloads cpython-3.14";
+    let uv = Machine::new(&[python, (find, "/x/python\n")]);
+    assert_eq!(state(&uv, "python", key, &files), "ok");
+}
+
+#[test]
 fn a_python_on_path_that_answers_no_version_is_left_to_uv() {
     let key = "pinned_by: .python-version";
     let files = [(".python-version", "3.13.2\n")];
