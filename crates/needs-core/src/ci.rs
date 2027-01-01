@@ -367,6 +367,17 @@ mod tests {
         assert_eq!(found, ["liba-dev", "libb-dev"]);
     }
 
+    #[test]
+    fn an_option_with_a_value_may_stand_before_install() {
+        let runs = [
+            "sudo apt-get -o Acquire::Retries=3 install -y liba-dev".to_owned(),
+            "apt-get -y -t bookworm-backports install libb-dev".to_owned(),
+            "apt --config-file apt.conf install libc-dev".to_owned(),
+        ];
+        let found: Vec<String> = apt_packages(&runs).into_iter().collect();
+        assert_eq!(found, ["liba-dev", "libb-dev", "libc-dev"]);
+    }
+
     fn display_need() -> Need {
         Need {
             kind: "hardware".to_owned(),
