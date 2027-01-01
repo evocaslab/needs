@@ -287,6 +287,38 @@ mod tests {
         assert_eq!(found, ["a", "b"]);
     }
 
+    #[test]
+    fn the_value_of_an_apt_option_is_not_a_package() {
+        let runs = [
+            "apt-get install -y -t bookworm-backports liba-dev".to_owned(),
+            "apt-get install -y -o Dpkg::Options::=--force-confnew libb-dev".to_owned(),
+            "apt-get install -c apt.conf --target-release stable libc-dev".to_owned(),
+        ];
+        let found: Vec<String> = apt_packages(&runs).into_iter().collect();
+        assert_eq!(found, ["liba-dev", "libb-dev", "libc-dev"]);
+    }
+
+    #[test]
+    fn a_separator_in_a_quoted_echo_starts_no_command() {
+        let runs = [
+            "echo \"note; apt-get install -y libfake-dev\"".to_owned(),
+            "printf 'a && apt-get install libother\\n' && apt-get install -y liba-dev".to_owned(),
+            "bash -c \"apt-get install -y libb-dev && make all\"".to_owned(),
+        ];
+        let found: Vec<String> = apt_packages(&runs).into_iter().collect();
+        assert_eq!(found, ["liba-dev", "libb-dev"]);
+    }
+
+    #[test]
+    fn a_comment_ending_in_a_backslash_continues_nothing() {
+        let runs = [
+            "# install deps \\\nsudo apt-get install -y liba-dev".to_owned(),
+            "apt-get update # then \\\napt-get install -y libb-dev".to_owned(),
+        ];
+        let found: Vec<String> = apt_packages(&runs).into_iter().collect();
+        assert_eq!(found, ["liba-dev", "libb-dev"]);
+    }
+
     fn display_need() -> Need {
         Need {
             kind: "hardware".to_owned(),
