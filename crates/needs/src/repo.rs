@@ -46,7 +46,11 @@ pub fn load_needs(root: &Path) -> (Vec<Need>, Vec<String>) {
     let Some(content) = read_text(&root.join(NEEDS_FILE)) else {
         return (
             Vec::new(),
-            vec![format!("{NEEDS_FILE}: not found in {}", root.display())],
+            vec![if root.join(NEEDS_FILE).is_file() {
+                format!("{NEEDS_FILE}: cannot be read as UTF-8 text")
+            } else {
+                format!("{NEEDS_FILE}: not found in {}", root.display())
+            }],
         );
     };
     model::lint_all(&content, &mut |spec| read_pin(root, spec))

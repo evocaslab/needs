@@ -121,7 +121,7 @@ enum Command {
 const AGENT_HELP: &str = "\
 needs: check this machine against a repo's needs.yaml.
 
-Commands (every one takes --root DIR, default: the current folder):
+Commands (all but agent-help take --root DIR, default: the current folder):
   needs check --context <run|develop|test|ci|release> [--part P] [--network] [--json | --format check-result]
       exit 0 ok, 1 a required need is missing or unknown, or --part has nothing to check in the context,
       2 needs.yaml does not lint or no need has the part

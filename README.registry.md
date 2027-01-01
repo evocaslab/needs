@@ -85,7 +85,9 @@ needs check --context develop   # what is missing on this machine for developmen
 ```bash
 bash scripts/setup/setup-just.sh                # install just (needs uv)
 # open a new shell (or add ~/.local/bin to PATH) if just was not already on PATH
-just setup-all                                  # tools and hooks (needs rustup; cargo-nextest and cargo-deny via `cargo install --locked`)
+# needs rustup, gh (`gh auth login`), cargo-nextest and cargo-deny (`cargo install --locked`). Not `just setup-all`:
+# its shortcut is named `needs` and would shadow the `needs` binary, so the shortcut gets another name here.
+just setup-just && just setup-hooks && just setup-shortcuts needs-dev && just setup-check
 just dev-run check --context develop            # this machine against the develop needs of the current folder
 just dev-run lint --root ~/dev/some-repo        # validate a needs.yaml
 just dev-run render --check                     # exit 1 when the needs table, its link or the setup-check block is stale
@@ -101,7 +103,7 @@ just dev-build                                  # release build: target/release/
 | `ci [--json]` | 0 match or no workflow, 1 differences or a workflow that is not read, 2 needs.yaml does not lint |
 | `self-check` | 0 ok, 1 installed `needs` is older than `needs.yaml` asks for, 2 needs.yaml does not lint |
 
-Every command takes `--root` (default: the current folder).
+Every command but `agent-help` takes `--root` (default: the current folder).
 
 `check`, `lint` and `ci` also take `--format check-result`: they print
 [`check-result/1`](https://github.com/evocaslab/ommascore/blob/main/docs/spec.md) records, one per line. The exit code

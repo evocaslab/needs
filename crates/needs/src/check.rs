@@ -60,6 +60,14 @@ fn uv_has(host: &dyn Host, name: &str, pin: &str) -> bool {
 
 fn check_command(host: &dyn Host, need: &Need, root: &Path) -> (&'static str, String) {
     if !host.which(&need.name) {
+        // a Python that uv has for the pin counts, though no `python` is on PATH
+        if !need.pinned_by.is_empty()
+            && let Some(pin) = read_pin(root, &need.pinned_by)
+            && uv_has(host, &need.name, &pin)
+        {
+            let (file, _) = split_pin(&need.pinned_by);
+            return ("ok", format!("uv has {pin}, pinned by {file}"));
+        }
         return (
             "MISS",
             if need.fix.is_empty() {

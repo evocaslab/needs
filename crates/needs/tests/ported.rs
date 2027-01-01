@@ -131,6 +131,50 @@ fn by_name(rows: Vec<Row>) -> BTreeMap<String, Row> {
         .collect()
 }
 
+/// A host with uv and no `python` on PATH; uv finds the pinned one.
+struct UvOnly;
+
+impl Host for UvOnly {
+    fn os(&self) -> &'static str {
+        "linux"
+    }
+    fn which(&self, name: &str) -> bool {
+        name == "uv"
+    }
+    fn env(&self, _name: &str) -> Option<String> {
+        None
+    }
+    fn run(&self, argv: &[&str], _timeout: Duration) -> Option<String> {
+        argv.starts_with(&["uv", "python", "find"])
+            .then(|| "/python\n".to_owned())
+    }
+    fn render_node(&self) -> Option<bool> {
+        None
+    }
+    fn head(&self, _url: &str) -> bool {
+        false
+    }
+}
+
+#[test]
+fn a_python_only_uv_has_counts() {
+    let dir = tempfile::tempdir().unwrap();
+    write(&dir.path().join(".python-version"), "3.14\n");
+    let text = "version: 1\nneeds:\n  - {kind: tool, name: python, pinned_by: .python-version, \
+                contexts: [develop], level: required, why: x, check: command, fix: x}\n";
+    let (needs, problems) = load_needs(&repo(dir.path(), text));
+    assert_eq!(problems, Vec::<String>::new());
+    let rows = by_name(check_needs(
+        &UvOnly,
+        &needs,
+        dir.path(),
+        "develop",
+        "",
+        false,
+    ));
+    assert_eq!(rows["python"].state, "ok");
+}
+
 #[test]
 fn good_file_lints_clean() {
     let dir = tempfile::tempdir().unwrap();
