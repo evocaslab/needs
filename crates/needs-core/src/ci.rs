@@ -173,7 +173,14 @@ fn logical_lines(script: &str) -> Vec<String> {
 }
 
 fn is_print(command: &str) -> bool {
-    matches!(command.split_whitespace().next(), Some("echo" | "printf"))
+    // `then echo`, `do echo`, `{ echo`: the keyword before a command is not the command
+    let word = command.split_whitespace().find(|word| {
+        !matches!(
+            *word,
+            "if" | "then" | "elif" | "else" | "while" | "until" | "do" | "{" | "!"
+        )
+    });
+    matches!(word, Some("echo" | "printf"))
 }
 
 /// The commands of the scripts: continuations joined, comments removed, `echo`/`printf` skipped.
@@ -202,6 +209,12 @@ pub fn apt_packages(runs: &[String]) -> BTreeSet<String> {
         add_installed(&command, &mut found);
     }
     found
+}
+
+/// Whether a command runs `playwright install`; a continued line or a double space leaves more than one space.
+fn installs_browser(command: &str) -> bool {
+    let words: Vec<&str> = command.split_whitespace().collect();
+    words.join(" ").contains("playwright install")
 }
 
 /// How the workflows' scripts differ from the `ci` needs.
@@ -249,10 +262,8 @@ pub fn ci_problems(runs: &[String], needs: &[Need]) -> Vec<String> {
             .to_owned(),
         );
     }
-    let wants_browser = ci
-        .iter()
-        .any(|n| n.fetched_by.contains("playwright install"));
-    let runs_browser = cleaned.iter().any(|c| c.contains("playwright install"));
+    let wants_browser = ci.iter().any(|n| installs_browser(&n.fetched_by));
+    let runs_browser = cleaned.iter().any(|c| installs_browser(c));
     if wants_browser != runs_browser {
         problems.push(
             if wants_browser {
@@ -397,7 +408,7 @@ mod tests {
             kind: "data".to_owned(),
             name: "browsers".to_owned(),
             contexts: vec!["ci".to_owned()],
-            fetched_by: "pnpm exec playwright install --with-deps".to_owned(),
+            fetched_by: "pnpm exec playwright  install --with-deps".to_owned(),
             ..Need::default()
         }
     }
@@ -433,6 +444,19 @@ mod tests {
     }
 
     #[test]
+    fn echo_after_a_shell_keyword_is_not_counted() {
+        let runs = [
+            "if true; then echo \"apt-get install -y libfake-dev\"; fi".to_owned(),
+            "for a in 1; do echo \"xvfb-run just test\"; done".to_owned(),
+            "if false; then :; else printf 'playwright install\\n'; fi".to_owned(),
+            "{ echo \"apt-get install -y libbrace-dev\"; }".to_owned(),
+        ];
+        assert_eq!(ci_problems(&runs, &[]), Vec::<String>::new());
+        let real = ["if true; then apt-get install -y liba-dev; fi".to_owned()];
+        assert_eq!(apt_packages(&real), BTreeSet::from(["liba-dev".to_owned()]));
+    }
+
+    #[test]
     fn real_xvfb_and_playwright_install_commands_still_count() {
         let runs = [
             "xvfb-run just test".to_owned(),
@@ -440,7 +464,7 @@ mod tests {
         ];
         let continued = [
             "xvfb-run \\\n  just test".to_owned(),
-            "pnpm exec \\\n  playwright install --with-deps".to_owned(),
+            "pnpm exec playwright \\\n  install --with-deps".to_owned(),
         ];
         let needs = [display_need(), playwright_need()];
         assert_eq!(ci_problems(&runs, &needs), Vec::<String>::new());

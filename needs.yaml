@@ -15,7 +15,7 @@ needs:
   - {kind: tool, name: just, min: "1.40", contexts: [develop, test, release], level: required,
      why: every command is a recipe, check: command, fix: "just setup-just (or: bash scripts/setup/setup-just.sh)"}
   - {kind: tool, name: prek, contexts: [develop], level: required, why: runs the gate hooks (.pre-commit-config.yaml),
-     check: command, fix: just setup-hooks}
+     check: command, fix: uv tool install prek}
   - {kind: tool, name: gh, contexts: [develop, release], level: required,
      why: "pull requests, issues and the template clones", check: command,
      fix: "install GitHub CLI, then: gh auth login && gh auth setup-git"}

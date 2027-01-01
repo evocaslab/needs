@@ -207,8 +207,9 @@ pub fn pin_value(file_name: &str, key: &str, content: &str) -> Option<String> {
         }
         _ if key.is_empty() => py::splitlines(&content)
             .into_iter()
-            .find(|line| !py::strip(line).is_empty() && !line.starts_with('#'))
-            .map(|line| py::strip(line).to_owned())?,
+            .map(py::strip)
+            .find(|line| !line.is_empty() && !line.starts_with('#'))
+            .map(str::to_owned)?,
         _ => assigned(&content, key)?,
     };
     (!value.is_empty()).then_some(value)
@@ -359,6 +360,10 @@ mod tests {
         );
         assert_eq!(
             pin_value(".python-version", "", "# c\n\n 3.12 \n").as_deref(),
+            Some("3.12")
+        );
+        assert_eq!(
+            pin_value(".python-version", "", "  # c\n3.12\n").as_deref(),
             Some("3.12")
         );
         assert_eq!(

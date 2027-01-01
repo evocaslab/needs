@@ -84,7 +84,7 @@ needs check --context develop   # what is missing on this machine for developmen
 ```bash
 bash scripts/setup/setup-just.sh                # install just (needs uv)
 # open a new shell (or add ~/.local/bin to PATH) if just was not already on PATH
-# needs rustup, gh (`gh auth login`), cargo-nextest and cargo-deny (`cargo install --locked`)
+# needs rustup, gh (`gh auth login`), cargo-nextest and cargo-deny (`cargo install --locked`), prek (`uv tool install prek`)
 just setup-all                                  # tools, hooks, a `needs-dev` shortcut, then the check
 just dev-run check --context develop            # this machine against the develop needs of the current folder
 just dev-run lint --root ~/dev/some-repo        # validate a needs.yaml

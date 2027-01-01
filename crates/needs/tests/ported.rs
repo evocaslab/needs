@@ -452,6 +452,18 @@ fn render_keeps_the_text_of_a_hand_written_needs_page() {
 }
 
 #[test]
+fn render_refuses_a_non_utf8_readme() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = repo(dir.path(), GOOD);
+    let bytes = b"# Repo \xff\n";
+    std::fs::write(root.join("README.md"), bytes).unwrap();
+    let (needs, _) = load_needs(&root);
+    let error = render(&root, &needs, "", true).unwrap_err();
+    assert_eq!(error.to_string(), "README.md: not UTF-8 text");
+    assert_eq!(std::fs::read(root.join("README.md")).unwrap(), bytes);
+}
+
+#[test]
 fn render_writes_blocks_and_check_detects_staleness() {
     let dir = tempfile::tempdir().unwrap();
     let root = repo(dir.path(), GOOD);
@@ -753,6 +765,25 @@ fn render_check_verifies_the_named_setup_check_script() {
     let (code, out) = cli(&check);
     assert_eq!(code, 1, "{out}");
     assert!(out.contains("check.sh: no-block"), "{out}");
+}
+
+#[test]
+fn render_check_fails_on_a_setup_check_path_that_does_not_exist() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = repo(dir.path(), "version: 1\nneeds: []\n");
+    let root = root.to_str().unwrap();
+    write(&dir.path().join("README.md"), "# x\n");
+    assert_eq!(cli(&["render", "--root", root]).0, 0);
+    let (code, out) = cli(&[
+        "render",
+        "--check",
+        "--setup-check",
+        "gone.sh",
+        "--root",
+        root,
+    ]);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("gone.sh: no such file"), "{out}");
 }
 
 #[test]

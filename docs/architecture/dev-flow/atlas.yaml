@@ -1,5 +1,7 @@
 # needs' path from commit to a published release as an Atlas model (HQ practices/dev-flow.md). Hand-written until a
 # generator exists. An element tagged `absent` is a tier the repo does not have.
+# Checked 2027-01-01 against PR #129: its temporary ci.yml change is reverted, so the path is unchanged.
+# Checked 2027-01-01 against PR #130: the same temporary ci.yml change, reverted, so the path is unchanged.
 format: atlas/0
 workspace: dev-flow
 title: "needs dev flow: tiers and release gate"
