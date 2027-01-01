@@ -173,7 +173,14 @@ fn logical_lines(script: &str) -> Vec<String> {
 }
 
 fn is_print(command: &str) -> bool {
-    matches!(command.split_whitespace().next(), Some("echo" | "printf"))
+    // `then echo`, `do echo`, `{ echo`: the keyword before a command is not the command
+    let word = command.split_whitespace().find(|word| {
+        !matches!(
+            *word,
+            "if" | "then" | "elif" | "else" | "while" | "until" | "do" | "{" | "!"
+        )
+    });
+    matches!(word, Some("echo" | "printf"))
 }
 
 /// The commands of the scripts: continuations joined, comments removed, `echo`/`printf` skipped.
