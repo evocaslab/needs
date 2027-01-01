@@ -16,7 +16,7 @@ Full list of the recipes AGENTS.md points to.
 - `just q-secrets`: gitleaks over the whole history (the commit hook scans staged changes); a real hit is
   rotated, never allowlisted.
 - `just git-cleanup`: delete agent branches already merged into `origin/main`.
-- `just setup-all`: set up a machine (just + completion, uv environment + git hooks, repo shortcut), then
+- `just setup-all`: set up a machine (just + completion, uv environment + git hooks, `needs-dev` shortcut), then
   `just setup-check` (read-only report). `just setup-upgrade`: uv, uv tools, hook revisions.
 - markdownlint (a prek hook) needs Node.js on PATH.
 
