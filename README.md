@@ -19,8 +19,7 @@
 
 `needs` reads a repo's `needs.yaml` (what it needs to run, develop, test, build in CI and release) and checks this
 machine against it, lints the file, renders the needs table and the setup-check block, and compares the CI
-workflows with the `ci` needs. It is the Rust port of HQ's `scripts/repos/needs.py` 1.1.0, with the same commands,
-output and exit codes.
+workflows with the `ci` needs.
 
 Package `evocaslab-needs` (the binary is `needs`), library `evocaslab-needs-core`.
 
