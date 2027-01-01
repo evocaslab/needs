@@ -16,7 +16,7 @@ _SCRIPT: Final[Path] = Path(__file__).resolve().parent.parent / "scripts" / "set
 def test_default_shortcut_name_has_dev_suffix(tmp_path: Path) -> None:
     bash = shutil.which("bash")
     assert bash is not None
-    subprocess.run([bash, str(_SCRIPT)], check=True, env={**os.environ, "HOME": str(tmp_path)})  # noqa: S603 -- fixed script of this repo
+    _ = subprocess.run([bash, str(_SCRIPT)], check=True, env={**os.environ, "HOME": str(tmp_path)})  # noqa: S603 -- fixed script of this repo
 
     commands = [path.name for path in (tmp_path / ".local" / "bin").iterdir()]
     assert len(commands) == 1
