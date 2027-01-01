@@ -46,7 +46,7 @@ status: built
 accept:
   - gwt: "Given `needs check --context ci` runs as a workflow step, when a required tool or pinned version is absent, then the step fails with exit code 1 and the output says which need and why it is needed."
     test: cli_exit_codes
-  - gwt: "Given `needs.yaml` does not lint, when any command runs, then the exit code is 2, so a broken file is not read as a missing tool."
+  - gwt: "Given `needs.yaml` does not lint, when `check`, `render`, `ci` or `self-check` runs, then the exit code is 2 (`lint` exits 1), so a broken file is not read as a missing tool."
     test: invalid_yaml_and_wrong_shape
 proof:
   cmd: needs check --context ci

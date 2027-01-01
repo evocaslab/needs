@@ -24,7 +24,7 @@ tool yourself: tell the user the exact command, or the version they must set.
   them, so run it only when the user asked for the update.
 - `needs ci [--json]` compares the workflows with the `ci` needs. Exit 0 match, 1 differences, 2 the file does not lint.
 - `needs self-check` exits 1 when the installed `needs` is older than `needs.yaml` asks for (`min` on tool `needs`). Exit 0 ok, 1 older, 2 the file does not lint.
-- Every command takes `--root <dir>` (default: the current folder). `needs --help` lists them.
+- Every command but `agent-help` takes `--root <dir>` (default: the current folder). `needs --help` lists them.
 - `check`, `lint` and `ci` take `--format check-result` for `check-result/1` records, one per line (not with `--json`,
   and not in a released `needs` up to 0.3.0).
 - `needs agent-help` prints one short page with the commands, the exit codes and the `--json` shapes (`check` prints an
