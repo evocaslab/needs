@@ -403,9 +403,9 @@ fn a_docker_daemon_that_does_not_answer_is_missing() {
     let keys = "check: docker";
     // on PATH, but `docker info` fails
     let stopped = Machine::new(&[("docker --version", "Docker version 29.0.0\n")]);
-    assert_eq!(need_state(&stopped, "tool", keys), "MISS");
+    assert_eq!(need_state(&stopped, "service", keys), "MISS");
     let running = Machine::new(&[("docker info", "")]);
-    assert_eq!(need_state(&running, "tool", keys), "ok");
+    assert_eq!(need_state(&running, "service", keys), "ok");
 }
 
 #[test]
