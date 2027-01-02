@@ -177,9 +177,9 @@ from the text above, this section wins.
 
 - The uv/Python part (`scripts/`, `tests/`) is repo tooling only; the code is the cargo workspace in `crates/`:
   `needs-core/` (package `evocaslab-needs-core`: pure domain, no IO, no async) and `needs/` (package
-  `evocaslab-needs`: the `needs` binary, its IO behind the `Host` trait). Output must stay byte-equal to HQ's
-  `scripts/repos/needs.py` 1.1.0: `crates/needs/tests/golden.rs` checks the fixtures, `just q-golden-live` every
-  clone. This repo is public: golden cases are synthetic (`tests/golden/sample-*`), never copies of real repos, and
+  `evocaslab-needs`: the `needs` binary, its IO behind the `Host` trait). Output must stay byte-equal to what HQ's
+  Python version 1.1.0 (since removed from HQ) printed: `crates/needs/tests/golden.rs` checks the stored fixtures.
+  This repo is public: golden cases are synthetic (`tests/golden/sample-*`), never copies of real repos, and
   no file here names a private repo or app. Add an adapter crate per outside system and an API crate when a second one
   is needed; never put IO into core.
 - Lints live in the root `Cargo.toml` `[workspace.lints]` and every member has `[lints] workspace = true`; no
