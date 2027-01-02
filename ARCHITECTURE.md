@@ -63,7 +63,7 @@ flowchart TB
 ## Invariants
 
 - `needs-core` does no IO: it takes text and returns text (its `Cargo.toml` has no IO dependency).
-- Output is byte-equal to needs.py 1.1.0: `crates/needs/tests/golden.rs` (fixtures in CI, every clone with
-  `just q-golden-live`); the known differences are listed in the README.
+- Output is byte-equal to needs.py 1.1.0: `crates/needs/tests/golden.rs` compares with the stored fixtures;
+  the known differences are listed in the README.
 - Golden cases are synthetic (`tests/golden/sample-*`), never copies of real repos: the `provenance` test in
   `golden.rs` fails on an unlisted folder or a file without the "Synthetic fixture" line.

@@ -143,16 +143,15 @@ The convention itself (when a repo writes `needs.yaml`, what goes in it, the sch
 just q-fast          # edit loop: fmt, clippy, ruff, ty on changed files
 just q-check         # full gate: fmt, clippy -D warnings, doc, nextest + doc tests, cargo-deny, script checks
 just q-clippy        # clippy only; q-test runs the tests, q-deny the supply-chain check (network)
-just q-golden-live   # byte parity with HQ's needs.py on HQ and every clone under its repos/ (local only)
-just q-golden-bless  # rewrite the .out files of the synthetic cases in tests/golden with HQ's needs.py
 just release-check   # on a clean main: the tag equals the `version` in Cargo.toml
 just release-versions [vX.Y.Z]  # Cargo.toml, the needs_core pin, Cargo.lock and the wheel metadata agree (and the tag)
 just release-dry-run [vX.Y.Z]   # cargo publish --dry-run for both crates, wheel and sdist build; publishes nothing
 just release-tag <X.Y.Z>        # checks, recorded gate pass, CHANGELOG section, dry run, local tag vX.Y.Z; never pushes
 ```
 
-Tests: `crates/needs/tests/ported.rs` holds every case of HQ's `test_needs.py`; `crates/needs/tests/golden.rs`
-compares the binary with needs.py's output stored in `tests/golden/`. Those cases are synthetic (`sample-*`, never
+Tests: `crates/needs/tests/ported.rs` holds every case of the original tool's tests; `crates/needs/tests/golden.rs`
+compares the binary with the output stored in `tests/golden/` (first written by the
+Python original). Those cases are synthetic (`sample-*`, never
 copies of real repos); the module docs of `golden.rs` list what each covers, and its `provenance` test fails on any
 other folder or on a file without the "Synthetic fixture" line. CI (`.github/workflows/ci.yml`) runs fmt, clippy and
 the tests on Linux and Windows, and cargo-deny; the macOS tests run nightly, on dispatch and before a release
