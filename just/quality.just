@@ -92,13 +92,3 @@ q-gate-bg log='':
 [group('quality')]
 q-gate-result log='':
     scripts/quality/gate-bg.sh result {{ log }}
-
-# Byte parity with HQ's needs.py on HQ and every clone under its repos/ (reads them locally, copies nothing)
-[group('quality')]
-q-golden-live hq='~/dev/hq':
-    NEEDS_GOLDEN_HQ="$(cd {{ hq }} && pwd)" cargo test -p evocaslab-needs --locked --test golden live -- --nocapture
-
-# Rewrite the .out files of the synthetic tests/golden cases with HQ's needs.py (copies nothing into the repo)
-[group('quality')]
-q-golden-bless hq='~/dev/hq':
-    uv run --script scripts/golden/fixtures.py bless --needs-py {{ hq }}/scripts/repos/needs.py

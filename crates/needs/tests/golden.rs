@@ -1,13 +1,10 @@
-//! Byte parity with HQ's `scripts/repos/needs.py` 1.1.0.
+//! Byte parity with the stored output of `needs.py` 1.1.0, the Python original (since removed from HQ).
 //!
 //! - `fixtures`: every synthetic case `tests/golden/sample-<what>/` gives the same exit code, stdout and stderr as
-//!   the `<command>.out` files needs.py wrote for lint, ci and `render --check`.
+//!   the `<command>.out` files for lint, ci and `render --check`. needs.py wrote them; a change to them is now an edit
+//!   by hand, reviewed as a change of behaviour.
 //! - `provenance`: this repo is public, so a case is written for it and never copied from a real repository. The
 //!   folders are exactly `CASES`, and every input file says "Synthetic fixture" in its first lines.
-//! - `live`: with `NEEDS_GOLDEN_HQ=<HQ checkout>` (`just q-golden-live`), runs needs.py and this binary on HQ and on
-//!   every clone under its `repos/*/*` that has a needs.yaml, for lint, ci, `render --check`, `check` in each context
-//!   and `check --json`, and requires byte-equal results. The clones are read here only, never copied.
-//!   Without the variable it has nothing to compare and passes; CI runs the fixtures.
 //!
 //! What each case covers:
 //!
@@ -32,9 +29,7 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-use needs_core::model::CONTEXTS;
-
-/// One command's result in the format `scripts/golden/fixtures.py` writes.
+/// One command's result in the format of the `.out` files.
 fn record(output: &Output) -> String {
     format!(
         "exit {}\n--- stdout\n{}--- stderr\n{}",
@@ -60,23 +55,6 @@ fn rust(args: &[&str], root: &Path) -> String {
     )
 }
 
-#[expect(
-    clippy::unwrap_used,
-    reason = "test helper: uv that does not start fails the test"
-)]
-fn python(hq: &Path, args: &[&str], root: &Path) -> String {
-    let script = hq.join("scripts").join("repos").join("needs.py");
-    let output = Command::new("uv")
-        .args(["run", "--script"])
-        .arg(script)
-        .args(args)
-        .arg("--root")
-        .arg(root)
-        .output()
-        .unwrap();
-    record(&output)
-}
-
 /// What needs.py wrote, with the one known message difference applied: it names itself in the "run ..." hint.
 fn as_needs(expected: &str) -> String {
     expected.replace("(run scripts/needs.py render)", "(run needs render)")
@@ -99,7 +77,7 @@ fn first_difference(expected: &str, actual: &str) -> String {
     }
 }
 
-/// The synthetic cases, sorted. A new case is added here by hand (see the module docs and `fixtures.py`).
+/// The synthetic cases, sorted. A new case is added here by hand, with its `.out` files (see the module docs).
 const CASES: [&str; 11] = [
     "sample-bad-entries",
     "sample-bad-header",
@@ -255,56 +233,5 @@ fn fixtures() {
         }
     }
     println!("fixtures: {}/{total} byte-equal", total - failures.len());
-    assert!(failures.is_empty(), "{}", failures.join("\n"));
-}
-
-#[test]
-fn live() {
-    let Some(hq) = std::env::var_os("NEEDS_GOLDEN_HQ").map(PathBuf::from) else {
-        println!("live: NEEDS_GOLDEN_HQ not set, nothing to compare");
-        return;
-    };
-    let mut roots = vec![hq.clone()];
-    for owner in std::fs::read_dir(hq.join("repos")).unwrap().flatten() {
-        for repo in std::fs::read_dir(owner.path())
-            .into_iter()
-            .flatten()
-            .flatten()
-        {
-            if repo.path().join("needs.yaml").is_file() {
-                roots.push(repo.path());
-            }
-        }
-    }
-    roots[1..].sort();
-    let mut commands: Vec<Vec<&str>> = vec![vec!["lint"], vec!["ci"], vec!["render", "--check"]];
-    commands.extend(
-        CONTEXTS
-            .iter()
-            .map(|context| vec!["check", "--context", context]),
-    );
-    commands.push(vec!["check", "--context", "develop", "--json"]);
-    let mut failures = Vec::new();
-    let mut total = 0;
-    for root in &roots {
-        for args in &commands {
-            total += 1;
-            let expected = as_needs(&python(&hq, args, root));
-            let actual = rust(args, root);
-            if actual != expected {
-                failures.push(format!(
-                    "{} {}: {}",
-                    root.display(),
-                    args.join(" "),
-                    first_difference(&expected, &actual)
-                ));
-            }
-        }
-    }
-    println!(
-        "live: {}/{total} byte-equal over {} roots",
-        total - failures.len(),
-        roots.len()
-    );
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
